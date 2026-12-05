@@ -32,19 +32,19 @@
   </script>
   <style>
     html, body {
-      background-color: #2b1650;
+      background-color: #241145;
       color: #f5f3ff;
       font-family: 'Plus Jakarta Sans', sans-serif;
       overflow-x: hidden;
       min-height: 100%;
     }
-    .aomori-bg {
-      background-color: #2b1650;
-      background-image:
-        radial-gradient(circle at 28% 26%, rgba(168, 85, 247, 0.16), transparent 48%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%239f7aea' stroke-opacity='0.28' stroke-width='1.15'%3E%3Cpath d='M0 32 A32 32 0 0 1 64 32'/%3E%3Cpath d='M7 32 A25 25 0 0 1 57 32'/%3E%3Cpath d='M14 32 A18 18 0 0 1 50 32'/%3E%3Cpath d='M21 32 A11 11 0 0 1 43 32'/%3E%3Cpath d='M-32 16 A32 32 0 0 1 32 16'/%3E%3Cpath d='M-25 16 A25 25 0 0 1 25 16'/%3E%3Cpath d='M-18 16 A18 18 0 0 1 18 16'/%3E%3Cpath d='M-11 16 A11 11 0 0 1 11 16'/%3E%3Cpath d='M32 16 A32 32 0 0 1 96 16'/%3E%3Cpath d='M39 16 A25 25 0 0 1 89 16'/%3E%3Cpath d='M46 16 A18 18 0 0 1 82 16'/%3E%3Cpath d='M53 16 A11 11 0 0 1 75 16'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: cover, 64px 32px;
-      background-repeat: no-repeat, repeat;
+    .aomori-global-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 28% 34%, rgba(192, 132, 252, 0.22), transparent 45%),
+                  linear-gradient(180deg, #2b1552 0%, #221040 55%, #190b30 100%);
     }
     .vertical-jp {
       writing-mode: vertical-rl;
@@ -75,7 +75,7 @@
     }
   </style>
 </head>
-<body class="aomori-bg min-h-screen text-violet-50 selection:bg-violet-500/40 selection:text-white">
+<body class="min-h-screen text-violet-50 selection:bg-violet-500/40 selection:text-white">
   <div id="root"></div>
 
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -143,6 +143,34 @@
       usedTokens: {},
       revealedWinners: {},
     };
+
+    function SeigaihaBackdrop() {
+      return (
+        <div className="aomori-global-bg" aria-hidden="true">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="globalSeigaihaWaves" width="64" height="32" patternUnits="userSpaceOnUse">
+                <path d="M0 32 A32 32 0 0 1 64 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M7 32 A25 25 0 0 1 57 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M14 32 A18 18 0 0 1 50 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M21 32 A11 11 0 0 1 43 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+
+                <path d="M-32 16 A32 32 0 0 1 32 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M-25 16 A25 25 0 0 1 25 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M-18 16 A18 18 0 0 1 18 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M-11 16 A11 11 0 0 1 11 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+
+                <path d="M32 16 A32 32 0 0 1 96 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M39 16 A25 25 0 0 1 89 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M46 16 A18 18 0 0 1 82 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+                <path d="M53 16 A11 11 0 0 1 75 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#globalSeigaihaWaves)" />
+          </svg>
+        </div>
+      );
+    }
 
     function KamonIcon({ id, className = 'w-12 h-12' }) {
       switch (id) {
@@ -285,23 +313,23 @@
       return (
         <svg viewBox="0 0 560 420" className="w-full max-w-xl mx-auto drop-shadow-[0_0_45px_rgba(216,180,254,0.28)]">
           <defs>
-            <pattern id="seigaihaPattern" width="64" height="32" patternUnits="userSpaceOnUse">
-              <path d="M0 32 A32 32 0 0 1 64 32" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M7 32 A25 25 0 0 1 57 32" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M14 32 A18 18 0 0 1 50 32" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M21 32 A11 11 0 0 1 43 32" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M-32 16 A32 32 0 0 1 32 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M-25 16 A25 25 0 0 1 25 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M-18 16 A18 18 0 0 1 18 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M-11 16 A11 11 0 0 1 11 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M32 16 A32 32 0 0 1 96 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M39 16 A25 25 0 0 1 89 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M46 16 A18 18 0 0 1 82 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
-              <path d="M53 16 A11 11 0 0 1 75 16" fill="none" stroke="#9f7aea" strokeWidth="1.15" opacity="0.28" />
+            <pattern id="heroSeigaihaPattern" width="64" height="32" patternUnits="userSpaceOnUse">
+              <path d="M0 32 A32 32 0 0 1 64 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M7 32 A25 25 0 0 1 57 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M14 32 A18 18 0 0 1 50 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M21 32 A11 11 0 0 1 43 32" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M-32 16 A32 32 0 0 1 32 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M-25 16 A25 25 0 0 1 25 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M-18 16 A18 18 0 0 1 18 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M-11 16 A11 11 0 0 1 11 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M32 16 A32 32 0 0 1 96 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M39 16 A25 25 0 0 1 89 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M46 16 A18 18 0 0 1 82 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
+              <path d="M53 16 A11 11 0 0 1 75 16" fill="none" stroke="#b794f4" strokeWidth="1.2" strokeOpacity="0.34" />
             </pattern>
             <radialGradient id="moonGlow" cx="50%" cy="42%" r="45%">
               <stop offset="0%" stopColor="#e879f9" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="#2b1650" stopOpacity="0" />
+              <stop offset="100%" stopColor="#241145" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="barkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#3b2166" />
@@ -309,7 +337,7 @@
             </linearGradient>
           </defs>
 
-          <rect x="0" y="0" width="560" height="420" rx="24" fill="url(#seigaihaPattern)" />
+          <rect x="0" y="0" width="560" height="420" rx="24" fill="url(#heroSeigaihaPattern)" />
           <circle cx="290" cy="165" r="175" fill="url(#moonGlow)" />
 
           <path
@@ -521,7 +549,9 @@
       }));
 
       return (
-        <div className="aomori-bg relative min-h-screen text-violet-50">
+        <div className="relative min-h-screen text-violet-50">
+          <SeigaihaBackdrop />
+
           {petals.map((p, idx) => (
             <div
               key={idx}
@@ -544,7 +574,7 @@
             </div>
           ))}
 
-          <header className="sticky top-0 z-30 border-b border-violet-300/20 bg-[#21103d]/85 backdrop-blur-md">
+          <header className="sticky top-0 z-30 border-b border-violet-300/20 bg-[#21103d]/80 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-300/45 bg-violet-950/60 font-jp text-sm font-bold text-lavenderMist">
@@ -587,7 +617,7 @@
           <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 space-y-12">
             {activeTab === 'inicio' && (
               <section className="space-y-10">
-                <div className="grid items-center gap-8 rounded-3xl border border-violet-300/25 bg-[#1b0d33]/55 p-6 backdrop-blur-[2px] md:grid-cols-12 md:p-10">
+                <div className="grid items-center gap-8 rounded-3xl border border-violet-300/25 bg-[#1b0d33]/50 p-6 backdrop-blur-[2px] md:grid-cols-12 md:p-10">
                   <div className="relative flex items-center justify-center md:col-span-6">
                     <span className="vertical-jp absolute left-1 top-3 font-jp text-xs tracking-[0.35em] text-violet-200/60 select-none">
                       ノヴァ青森アワード
