@@ -131,9 +131,11 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useRef } = React;
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
-    const STORAGE_KEY = 'nova_aomori_awards_2026_v1';
+    const STORAGE_KEY = 'nova_aomori_awards_2026_firebase_v1';
+    const FIREBASE_DB_URL = 'https://nova-aomori-awards-default-rtdb.firebaseio.com';
+    const FIREBASE_GALA_URL = `${FIREBASE_DB_URL.replace(/\/+$/, '')}/gala2026.json`;
     const ADMIN_PASSCODE = 'aomori2026';
     const VIDEO_DB_NAME = 'NovaAomoriDB_v2';
     const VIDEO_STORE_NAME = 'videoBlobs';
@@ -313,7 +315,94 @@
       votesByCategory: {},
       usedTokens: {},
       revealedWinners: {},
+      updatedAt: 0,
     };
+
+    function sanitizeSharedState(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const cats = Array.isArray(raw.categories)
+        ? raw.categories.map((c) => ({
+            ...c,
+            nominees: Array.isArray(c.nominees) && c.nominees.length >= 2
+              ? c.nominees
+              : PARTICIPANTS.map((p) => p.id),
+            clips: Array.isArray(c.clips)
+              ? c.clips.map((clip) => {
+                  const isLocal = clip?.sourceType === 'upload' || Boolean(clip?.mediaId);
+                  return {
+                    ...clip,
+                    url: isLocal && clip?.url && clip.url.startsWith('blob:') ? '' : (clip?.url || ''),
+                  };
+                })
+              : [],
+          }))
+        : [];
+
+      const validPhase = PHASES.some((p) => p.id === raw.phase) ? raw.phase : 'votacion';
+      const activeId = raw.activeCategoryId && cats.some((c) => c.id === raw.activeCategoryId)
+        ? raw.activeCategoryId
+        : (cats[0] ? cats[0].id : '');
+
+      return {
+        phase: validPhase,
+        activeCategoryId: activeId,
+        categories: cats,
+        votesByCategory: raw.votesByCategory && typeof raw.votesByCategory === 'object' ? raw.votesByCategory : {},
+        usedTokens: raw.usedTokens && typeof raw.usedTokens === 'object' ? raw.usedTokens : {},
+        revealedWinners: raw.revealedWinners && typeof raw.revealedWinners === 'object' ? raw.revealedWinners : {},
+        updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
+      };
+    }
+
+    function buildFirebasePayload(stateObj) {
+      return {
+        phase: stateObj.phase,
+        activeCategoryId: stateObj.activeCategoryId,
+        categories: (stateObj.categories || []).map((cat) => ({
+          ...cat,
+          clips: (cat.clips || []).map((clip) => {
+            if (clip.sourceType === 'upload' || clip.mediaId) {
+              return {
+                id: clip.id,
+                sourceType: 'upload',
+                mediaId: clip.mediaId || '',
+                mimeType: clip.mimeType || 'video/mp4',
+                url: clip.url && clip.url.startsWith('data:') ? clip.url : '',
+                nomineeId: clip.nomineeId || '',
+                note: clip.note || '',
+              };
+            }
+            return clip;
+          }),
+        })),
+        votesByCategory: stateObj.votesByCategory || {},
+        usedTokens: stateObj.usedTokens || {},
+        revealedWinners: stateObj.revealedWinners || {},
+        updatedAt: stateObj.updatedAt || Date.now(),
+      };
+    }
+
+    async function fetchRemoteState() {
+      const res = await fetch(`${FIREBASE_GALA_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`Firebase GET ${res.status}`);
+      }
+      const data = await res.json();
+      return data ? sanitizeSharedState(data) : null;
+    }
+
+    async function pushRemoteState(stateObj) {
+      const payload = buildFirebasePayload(stateObj);
+      const res = await fetch(FIREBASE_GALA_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        throw new Error(`Firebase PUT ${res.status}`);
+      }
+      return payload;
+    }
 
     function parseVideoUrl(rawUrl) {
       const url = (rawUrl || '').trim();
@@ -901,60 +990,7 @@
 
           <g strokeLinejoin="round" strokeLinecap="round">
             <path
-              d="
-                M400 342
-                C378 352, 342 356, 304 358
-                C266 360, 232 354, 194 354
-                C174 354, 158 351, 146 346
-                C162 355, 182 358, 206 359
-                C238 361, 266 366, 294 363
-                C328 360, 362 356, 386 351
-                C368 364, 342 370, 316 373
-                C348 372, 378 366, 400 352
-                C412 343, 424 340, 434 348
-                C444 356, 452 365, 444 373
-                C456 368, 468 358, 486 356
-                C466 353, 454 342, 438 336
-                C428 331, 422 316, 424 298
-                C438 294, 456 289, 476 287
-                C492 285, 506 284, 518 281
-                C502 281, 484 281, 466 281
-                C474 268, 480 256, 486 244
-                C474 256, 464 268, 454 278
-                C442 280, 430 282, 424 282
-                C425 264, 423 244, 412 222
-                C402 202, 392 186, 372 178
-                C388 158, 404 134, 424 114
-                C438 100, 450 92, 462 84
-                C446 90, 430 100, 414 114
-                C396 130, 380 152, 364 174
-                C348 172, 330 172, 310 170
-                C292 162, 276 146, 264 124
-                C268 108, 272 96, 266 86
-                C256 72, 242 66, 238 56
-                C246 48, 262 48, 278 48
-                C260 44, 242 44, 230 54
-                C228 66, 242 74, 254 88
-                C259 96, 256 108, 252 120
-                C234 110, 212 102, 190 96
-                C212 106, 234 116, 252 128
-                C264 148, 278 164, 294 174
-                C272 178, 248 184, 224 178
-                C196 171, 166 154, 134 148
-                C116 145, 102 148, 90 152
-                C106 151, 124 152, 144 157
-                C174 165, 200 182, 228 188
-                C248 192, 268 189, 288 185
-                C262 194, 232 196, 198 188
-                C162 180, 126 184, 92 186
-                C126 190, 162 189, 196 196
-                C232 204, 268 202, 304 192
-                C332 185, 356 188, 372 200
-                C388 214, 398 234, 396 258
-                C394 274, 382 284, 376 294
-                C372 302, 382 314, 386 326
-                C390 334, 396 338, 400 342 Z
-              "
+              d="M400 342 C378 352, 342 356, 304 358 C266 360, 232 354, 194 354 C174 354, 158 351, 146 346 C162 355, 182 358, 206 359 C238 361, 266 366, 294 363 C328 360, 362 356, 386 351 C368 364, 342 370, 316 373 C348 372, 378 366, 400 352 C412 343, 424 340, 434 348 C444 356, 452 365, 444 373 C456 368, 468 358, 486 356 C466 353, 454 342, 438 336 C428 331, 422 316, 424 298 C438 294, 456 289, 476 287 C492 285, 506 284, 518 281 C502 281, 484 281, 466 281 C474 268, 480 256, 486 244 C474 256, 464 268, 454 278 C442 280, 430 282, 424 282 C425 264, 423 244, 412 222 C402 202, 392 186, 372 178 C388 158, 404 134, 424 114 C438 100, 450 92, 462 84 C446 90, 430 100, 414 114 C396 130, 380 152, 364 174 C348 172, 330 172, 310 170 C292 162, 276 146, 264 124 C268 108, 272 96, 266 86 C256 72, 242 66, 238 56 C246 48, 262 48, 278 48 C260 44, 242 44, 230 54 C228 66, 242 74, 254 88 C259 96, 256 108, 252 120 C234 110, 212 102, 190 96 C212 106, 234 116, 252 128 C264 148, 278 164, 294 174 C272 178, 248 184, 224 178 C196 171, 166 154, 134 148 C116 145, 102 148, 90 152 C106 151, 124 152, 144 157 C174 165, 200 182, 228 188 C248 192, 268 189, 288 185 C262 194, 232 196, 198 188 C162 180, 126 184, 92 186 C126 190, 162 189, 196 196 C232 204, 268 202, 304 192 C332 185, 356 188, 372 200 C388 214, 398 234, 396 258 C394 274, 382 284, 376 294 C372 302, 382 314, 386 326 C390 334, 396 338, 400 342 Z"
               fill="url(#sakuraBarkGrad)"
               stroke="#c084fc"
               strokeOpacity="0.18"
@@ -1237,10 +1273,10 @@
         return (
           <div className="flex aspect-video w-full flex-col items-center justify-center rounded-xl border border-amber-400/30 bg-obsidian/90 p-5 text-center">
             <p className="text-sm font-semibold text-amber-200">
-              Este video local no se encuentra disponible en esta sesión del navegador.
+              Este video local solo está disponible en el navegador donde se subió.
             </p>
             <p className="mt-1 text-xs text-violet-200/75">
-              Podés volver a cargarlo desde tu PC en el Panel de Administración.
+              Para que todos lo vean desde cualquier PC, cargá un enlace de video o volvé a subirlo aquí.
             </p>
           </div>
         );
@@ -1270,7 +1306,7 @@
           />
           {status === 'missing' && (
             <div className="mt-2 rounded-lg border border-amber-400/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
-              No se pudo reproducir el video en este navegador. Probá volver a seleccionarlo desde tu PC.
+              No se pudo reproducir el video en este navegador. Probá con un enlace de video o volvé a seleccionarlo desde tu PC.
             </div>
           )}
         </div>
@@ -1541,7 +1577,7 @@
     }
 
     function ClipEditorSection({ clips, onChangeClips, heading = 'Clips de la Categoría' }) {
-      const [inputMode, setInputMode] = useState('upload');
+      const [inputMode, setInputMode] = useState('link');
       const [uploadedMediaId, setUploadedMediaId] = useState('');
       const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState('');
       const [uploadedMimeType, setUploadedMimeType] = useState('');
@@ -1694,25 +1730,11 @@
                 {heading} ({clips.length})
               </p>
               <p className="text-[11px] text-violet-200/75">
-                Subí videos desde tu PC para reproducirlos directo en la gala o pegá un enlace.
+                Usá un enlace público para que todos lo vean, o subí un archivo desde tu PC para este navegador.
               </p>
             </div>
 
             <div className="inline-flex rounded-xl border border-violet-300/25 bg-violet-950/60 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setInputMode('upload');
-                  setErrorMsg('');
-                }}
-                className={`rounded-lg px-3 py-1 font-semibold transition ${
-                  inputMode === 'upload'
-                    ? 'bg-violet-500 text-white'
-                    : 'text-violet-200 hover:text-white'
-                }`}
-              >
-                💻 Subir desde PC
-              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1726,6 +1748,20 @@
                 }`}
               >
                 🔗 Pegar Enlace
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode('upload');
+                  setErrorMsg('');
+                }}
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  inputMode === 'upload'
+                    ? 'bg-violet-500 text-white'
+                    : 'text-violet-200 hover:text-white'
+                }`}
+              >
+                💻 Subir desde PC
               </button>
             </div>
           </div>
@@ -1757,7 +1793,7 @@
                   Arrastrá tu video aquí o elegilo desde tu PC
                 </p>
                 <p className="mt-1 text-[11px] text-violet-200/75">
-                  MP4, WebM, MOV, OGG · Se reproduce dentro de la página sin abrir enlaces externos
+                  MP4, WebM, MOV, OGG · Se guarda en este navegador (para otros dispositivos conviene usar enlace)
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -1918,24 +1954,107 @@
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved) {
             const parsed = JSON.parse(saved);
-            const cats = Array.isArray(parsed.categories)
-              ? parsed.categories.map((c) => ({
-                  ...c,
-                  clips: Array.isArray(c.clips) ? c.clips : [],
-                }))
-              : INITIAL_CATEGORIES;
-            return {
-              ...DEFAULT_STATE,
-              ...parsed,
-              categories: cats,
-              activeCategoryId: parsed.activeCategoryId || (cats[0] ? cats[0].id : ''),
-            };
+            const sanitized = sanitizeSharedState(parsed);
+            if (sanitized) return sanitized;
           }
         } catch (err) {
           console.error('Error leyendo estado local:', err);
         }
         return DEFAULT_STATE;
       });
+
+      const [syncStatus, setSyncStatus] = useState('conectando');
+      const skipNextPushRef = useRef(false);
+
+      const applySharedState = useCallback((nextState, { pushToFirebase = true } = {}) => {
+        const stamped = {
+          ...nextState,
+          updatedAt: Date.now(),
+        };
+        if (!pushToFirebase) {
+          skipNextPushRef.current = true;
+        }
+        setState(stamped);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildFirebasePayload(stamped)));
+        } catch {
+          // Ignorar error de almacenamiento
+        }
+        if (pushToFirebase) {
+          setSyncStatus('guardando');
+          pushRemoteState(stamped)
+            .then(() => setSyncStatus('sincronizado'))
+            .catch((err) => {
+              console.warn('Error sincronizando con Firebase:', err);
+              setSyncStatus('error');
+            });
+        }
+      }, []);
+
+      useEffect(() => {
+        let active = true;
+
+        async function loadInitialFromFirebase() {
+          try {
+            const remote = await fetchRemoteState();
+            if (!active) return;
+            if (remote) {
+              skipNextPushRef.current = true;
+              setState((localPrev) => {
+                if ((remote.updatedAt || 0) >= (localPrev.updatedAt || 0)) {
+                  return remote;
+                }
+                pushRemoteState(localPrev).catch(() => {});
+                return localPrev;
+              });
+              setSyncStatus('sincronizado');
+            } else {
+              setSyncStatus('sincronizado');
+            }
+          } catch (err) {
+            console.warn('No se pudo leer Firebase al inicio:', err);
+            if (active) setSyncStatus('error');
+          }
+        }
+
+        loadInitialFromFirebase();
+
+        const intervalId = setInterval(async () => {
+          if (!active) return;
+          try {
+            const remote = await fetchRemoteState();
+            if (!active || !remote) return;
+            setState((current) => {
+              if ((remote.updatedAt || 0) > (current.updatedAt || 0)) {
+                skipNextPushRef.current = true;
+                return remote;
+              }
+              return current;
+            });
+            setSyncStatus('sincronizado');
+          } catch {
+            if (active) setSyncStatus('error');
+          }
+        }, 4000);
+
+        return () => {
+          active = false;
+          clearInterval(intervalId);
+        };
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildFirebasePayload(state)));
+        } catch (err) {
+          console.error('Error guardando estado local:', err);
+        }
+
+        if (skipNextPushRef.current) {
+          skipNextPushRef.current = false;
+          return;
+        }
+      }, [state]);
 
       useEffect(() => {
         const mediaIds = [];
@@ -1972,30 +2091,6 @@
       const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
       const [adminInput, setAdminInput] = useState('');
       const [adminError, setAdminError] = useState('');
-
-      useEffect(() => {
-        try {
-          const lightweightState = {
-            ...state,
-            categories: (state.categories || []).map((cat) => ({
-              ...cat,
-              clips: (cat.clips || []).map((clip) => {
-                if (clip.sourceType === 'upload' || clip.mediaId) {
-                  const { url, ...rest } = clip;
-                  return {
-                    ...rest,
-                    url: url && url.startsWith('data:') ? url : '',
-                  };
-                }
-                return clip;
-              }),
-            })),
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweightState));
-        } catch (err) {
-          console.error('Error guardando estado local:', err);
-        }
-      }, [state]);
 
       useEffect(() => {
         if (!state.categories.length) {
@@ -2058,26 +2153,27 @@
           return;
         }
 
-        setState((prev) => {
-          const prevCatVotes = prev.votesByCategory[activeCategory.id] || {};
-          if (prevCatVotes[voterId] || prev.usedTokens[`${activeCategory.id}:${voterId}`]) {
-            return prev;
-          }
-          return {
-            ...prev,
-            votesByCategory: {
-              ...prev.votesByCategory,
-              [activeCategory.id]: {
-                ...prevCatVotes,
-                [voterId]: selectedNominee,
-              },
+        const prevCatVotes = state.votesByCategory[activeCategory.id] || {};
+        if (prevCatVotes[voterId] || state.usedTokens[`${activeCategory.id}:${voterId}`]) {
+          return;
+        }
+
+        const nextState = {
+          ...state,
+          votesByCategory: {
+            ...state.votesByCategory,
+            [activeCategory.id]: {
+              ...prevCatVotes,
+              [voterId]: selectedNominee,
             },
-            usedTokens: {
-              ...prev.usedTokens,
-              [`${activeCategory.id}:${voterId}`]: true,
-            },
-          };
-        });
+          },
+          usedTokens: {
+            ...state.usedTokens,
+            [`${activeCategory.id}:${voterId}`]: true,
+          },
+        };
+
+        applySharedState(nextState, { pushToFirebase: true });
 
         const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
         setSelectedNominee('');
@@ -2089,13 +2185,13 @@
 
       function handleSetPhase(phaseId) {
         if (!isAdminUnlocked) return;
-        setState((prev) => ({ ...prev, phase: phaseId }));
+        applySharedState({ ...state, phase: phaseId }, { pushToFirebase: true });
       }
 
       function handleSelectCategory(catId) {
         setSelectedNominee('');
         setFeedback(null);
-        setState((prev) => ({ ...prev, activeCategoryId: catId }));
+        applySharedState({ ...state, activeCategoryId: catId }, { pushToFirebase: false });
       }
 
       function handleOpenCategoryForVoting(catId) {
@@ -2131,17 +2227,22 @@
           nominees: newCategoryNominees.length >= 2 ? newCategoryNominees : PARTICIPANTS.map((p) => p.id),
           clips: newCategoryClips,
         };
-        setState((prev) => ({
-          ...prev,
-          categories: [...prev.categories, created],
-          activeCategoryId: id,
-        }));
+
+        applySharedState(
+          {
+            ...state,
+            categories: [...state.categories, created],
+            activeCategoryId: id,
+          },
+          { pushToFirebase: true }
+        );
+
         setNewCategoryTitle('');
         setNewCategoryJp('特別部門');
         setNewCategoryDescription('');
         setNewCategoryNominees(PARTICIPANTS.map((p) => p.id));
         setNewCategoryClips([]);
-        setAdminNotice({ type: 'success', text: `Categoría "${created.title}" creada correctamente.` });
+        setAdminNotice({ type: 'success', text: `Categoría "${created.title}" creada y publicada para todos.` });
       }
 
       function startEditingCategory(cat) {
@@ -2172,22 +2273,26 @@
           return;
         }
 
-        setState((prev) => ({
-          ...prev,
-          categories: prev.categories.map((cat) =>
-            cat.id === editingCategoryId
-              ? {
-                  ...cat,
-                  title: trimmedTitle,
-                  jp: (editJp || '特別部門').trim(),
-                  description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
-                  nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
-                  clips: editClips,
-                }
-              : cat
-          ),
-        }));
-        setAdminNotice({ type: 'success', text: `Categoría "${trimmedTitle}" actualizada.` });
+        applySharedState(
+          {
+            ...state,
+            categories: state.categories.map((cat) =>
+              cat.id === editingCategoryId
+                ? {
+                    ...cat,
+                    title: trimmedTitle,
+                    jp: (editJp || '特別部門').trim(),
+                    description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
+                    nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
+                    clips: editClips,
+                  }
+                : cat
+            ),
+          },
+          { pushToFirebase: true }
+        );
+
+        setAdminNotice({ type: 'success', text: `Categoría "${trimmedTitle}" actualizada para todos.` });
         cancelEditingCategory();
       }
 
@@ -2197,29 +2302,32 @@
         for (const clip of targetCat?.clips || []) {
           if (clip?.mediaId) deleteLocalVideoBlob(clip.mediaId);
         }
-        setState((prev) => {
-          const remaining = prev.categories.filter((c) => c.id !== catId);
-          const nextVotes = { ...prev.votesByCategory };
-          delete nextVotes[catId];
 
-          const nextTokens = {};
-          Object.entries(prev.usedTokens || {}).forEach(([k, v]) => {
-            if (!k.startsWith(`${catId}:`)) nextTokens[k] = v;
-          });
+        const remaining = state.categories.filter((c) => c.id !== catId);
+        const nextVotes = { ...state.votesByCategory };
+        delete nextVotes[catId];
 
-          const nextRevealed = { ...prev.revealedWinners };
-          delete nextRevealed[catId];
+        const nextTokens = {};
+        Object.entries(state.usedTokens || {}).forEach(([k, v]) => {
+          if (!k.startsWith(`${catId}:`)) nextTokens[k] = v;
+        });
 
-          return {
-            ...prev,
+        const nextRevealed = { ...state.revealedWinners };
+        delete nextRevealed[catId];
+
+        applySharedState(
+          {
+            ...state,
             categories: remaining,
             activeCategoryId:
-              prev.activeCategoryId === catId ? (remaining[0] ? remaining[0].id : '') : prev.activeCategoryId,
+              state.activeCategoryId === catId ? (remaining[0] ? remaining[0].id : '') : state.activeCategoryId,
             votesByCategory: nextVotes,
             usedTokens: nextTokens,
             revealedWinners: nextRevealed,
-          };
-        });
+          },
+          { pushToFirebase: true }
+        );
+
         if (editingCategoryId === catId) {
           cancelEditingCategory();
         }
@@ -2227,25 +2335,31 @@
       }
 
       function handleToggleRevealWinner(catId) {
-        setState((prev) => ({
-          ...prev,
-          revealedWinners: {
-            ...prev.revealedWinners,
-            [catId]: !prev.revealedWinners[catId],
+        applySharedState(
+          {
+            ...state,
+            revealedWinners: {
+              ...state.revealedWinners,
+              [catId]: !state.revealedWinners[catId],
+            },
           },
-        }));
+          { pushToFirebase: true }
+        );
       }
 
       function handleResetVotes() {
         if (!isAdminUnlocked) return;
         setSelectedNominee('');
         setFeedback(null);
-        setState((prev) => ({
-          ...prev,
-          votesByCategory: {},
-          usedTokens: {},
-          revealedWinners: {},
-        }));
+        applySharedState(
+          {
+            ...state,
+            votesByCategory: {},
+            usedTokens: {},
+            revealedWinners: {},
+          },
+          { pushToFirebase: true }
+        );
         setAdminNotice({ type: 'success', text: 'Todos los votos y candados fueron reiniciados.' });
       }
 
@@ -2352,9 +2466,20 @@
                   </svg>
                 </div>
                 <div>
-                  <p className="font-display text-sm font-bold tracking-[0.22em] text-white">
-                    NOVA AOMORI AWARDS
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-display text-sm font-bold tracking-[0.22em] text-white">
+                      NOVA AOMORI AWARDS
+                    </p>
+                    <span className="rounded-full border border-violet-300/25 bg-violet-950/70 px-2 py-0.5 text-[10px] font-semibold text-lavenderMist">
+                      {syncStatus === 'sincronizado'
+                        ? 'En vivo'
+                        : syncStatus === 'guardando'
+                        ? 'Guardando...'
+                        : syncStatus === 'error'
+                        ? 'Sin red'
+                        : 'Conectando'}
+                    </span>
+                  </div>
                   <p className="text-[11px] uppercase tracking-[0.2em] text-violet-200/65">
                     Nova Aomori Server · 2026
                   </p>
