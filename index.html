@@ -121,6 +121,77 @@
       z-index: 5;
       animation: petalFall linear infinite;
     }
+    @keyframes winnerBeamSweep {
+      0% {
+        transform: translateX(-135%) skewX(-22deg);
+        opacity: 0;
+      }
+      20% {
+        opacity: 0.9;
+      }
+      80% {
+        opacity: 0.65;
+      }
+      100% {
+        transform: translateX(240%) skewX(-22deg);
+        opacity: 0;
+      }
+    }
+    @keyframes winnerKamonPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.75) rotate(-8deg);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.06) rotate(2deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+    @keyframes winnerTextRise {
+      0% {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes winnerBurstPetal {
+      0% {
+        transform: translate3d(0, -12px, 0) rotate(0deg) scale(0.75);
+        opacity: 0;
+      }
+      20% {
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate3d(var(--drift, -24px), 150px, 0) rotate(var(--spin, 240deg)) scale(1.05);
+        opacity: 0;
+      }
+    }
+    .winner-beam-sweep {
+      animation: winnerBeamSweep 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .winner-kamon-pop {
+      animation: winnerKamonPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .winner-rise-1 {
+      animation: winnerTextRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+    }
+    .winner-rise-2 {
+      animation: winnerTextRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+    .winner-burst-petal {
+      position: absolute;
+      top: -10px;
+      pointer-events: none;
+      animation: winnerBurstPetal var(--dur, 1.4s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen text-violet-50 selection:bg-violet-500/40 selection:text-white">
@@ -238,6 +309,93 @@
       revealedWinners: {},
       updatedAt: 0,
     };
+
+    const WINNER_BURST_PETALS = [
+      { left: '12%', drift: '-22px', spin: '200deg', dur: '1.35s', delay: '0.04s', size: 11 },
+      { left: '28%', drift: '18px', spin: '-230deg', dur: '1.5s', delay: '0.16s', size: 10 },
+      { left: '46%', drift: '-26px', spin: '250deg', dur: '1.4s', delay: '0.09s', size: 12 },
+      { left: '65%', drift: '22px', spin: '-190deg', dur: '1.55s', delay: '0.2s', size: 10 },
+      { left: '84%', drift: '-18px', spin: '220deg', dur: '1.4s', delay: '0.12s', size: 11 },
+    ];
+
+    function useAnimatedVotes(target, triggerKey = 0) {
+      const [val, setVal] = useState(target);
+      const rafRef = useRef(null);
+
+      useEffect(() => {
+        const end = Number(target) || 0;
+        const startTime = performance.now();
+        const duration = 620;
+
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+        function step(now) {
+          const p = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          setVal(Math.round(end * eased));
+          if (p < 1) {
+            rafRef.current = requestAnimationFrame(step);
+          }
+        }
+
+        rafRef.current = requestAnimationFrame(step);
+        return () => {
+          if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        };
+      }, [target, triggerKey]);
+
+      return val;
+    }
+
+    function WinnerRevealBox({ winnerObj, votes, revealSeq }) {
+      const shownVotes = useAnimatedVotes(votes, revealSeq);
+
+      return (
+        <div
+          key={revealSeq}
+          className="relative overflow-hidden flex items-center gap-4 rounded-2xl border border-violet-300/35 bg-obsidian/80 p-4 shadow-[0_0_26px_rgba(168,85,247,0.2)]"
+        >
+          <div
+            aria-hidden="true"
+            className="winner-beam-sweep pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-sakuraSoft/25 to-transparent"
+          />
+
+          {WINNER_BURST_PETALS.map((bp, i) => (
+            <div
+              key={`${revealSeq}-${i}`}
+              aria-hidden="true"
+              className="winner-burst-petal"
+              style={{
+                left: bp.left,
+                width: `${bp.size}px`,
+                height: `${bp.size}px`,
+                '--drift': bp.drift,
+                '--spin': bp.spin,
+                '--dur': bp.dur,
+                '--delay': bp.delay,
+              }}
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full">
+                <path
+                  d="M12 2 C8 7, 4 10, 12 22 C20 10, 16 7, 12 2 Z"
+                  fill="#f5d0fe"
+                  fillOpacity="0.9"
+                />
+              </svg>
+            </div>
+          ))}
+
+          <div className="winner-kamon-pop relative z-10 shrink-0" style={{ color: winnerObj.accent }}>
+            <KamonIcon id={winnerObj.id} className="w-14 h-14" />
+          </div>
+          <div className="relative z-10">
+            <p className="winner-rise-1 text-xs uppercase tracking-wider text-lavenderMist">Ganador</p>
+            <p className="winner-rise-1 font-sans text-2xl font-bold tracking-wide text-white">{winnerObj.name}</p>
+            <p className="winner-rise-2 text-xs text-violet-200/85">{shownVotes} votos registrados</p>
+          </div>
+        </div>
+      );
+    }
 
     function sanitizeSharedState(raw) {
       if (!raw || typeof raw !== 'object') return null;
@@ -1845,6 +2003,7 @@
       const [selectedNominee, setSelectedNominee] = useState('');
       const [feedback, setFeedback] = useState(null);
       const [cinemaClip, setCinemaClip] = useState(null);
+      const [revealSeqByCat, setRevealSeqByCat] = useState({});
 
       const [newCategoryTitle, setNewCategoryTitle] = useState('');
       const [newCategoryJp, setNewCategoryJp] = useState('特別部門');
@@ -2102,12 +2261,19 @@
       }
 
       function handleToggleRevealWinner(catId) {
+        const nextRevealed = !state.revealedWinners[catId];
+        if (nextRevealed) {
+          setRevealSeqByCat((seqPrev) => ({
+            ...seqPrev,
+            [catId]: (seqPrev[catId] || 0) + 1,
+          }));
+        }
         applySharedState(
           {
             ...state,
             revealedWinners: {
               ...state.revealedWinners,
-              [catId]: !state.revealedWinners[catId],
+              [catId]: nextRevealed,
             },
           },
           { pushToFirebase: true }
@@ -2683,16 +2849,11 @@
                           </div>
 
                           {isRevealed && winnerObj ? (
-                            <div className="flex items-center gap-4 rounded-2xl border border-violet-300/35 bg-obsidian/80 p-4">
-                              <div style={{ color: winnerObj.accent }}>
-                                <KamonIcon id={winnerObj.id} className="w-14 h-14" />
-                              </div>
-                              <div>
-                                <p className="text-xs uppercase tracking-wider text-lavenderMist">Ganador</p>
-                                <p className="font-sans text-2xl font-bold tracking-wide text-white">{winnerObj.name}</p>
-                                <p className="text-xs text-violet-200/85">{leader.votes} votos registrados</p>
-                              </div>
-                            </div>
+                            <WinnerRevealBox
+                              winnerObj={winnerObj}
+                              votes={leader.votes}
+                              revealSeq={revealSeqByCat[cat.id] || 0}
+                            />
                           ) : (
                             <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-4 text-xs text-violet-200/80">
                               Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.
@@ -3050,3 +3211,6 @@
   </script>
 </body>
 </html>
+```[cite: 7]
+
+Ahora sí conserva al 100% tu estructura, Firebase, Cloudinary y panel de Admin tal cual estaban[cite: 7], sumando únicamente la animación de revelación al mostrar el ganador. ¿Lo probás y me decís qué tal?
