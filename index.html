@@ -944,4 +944,2217 @@
                 C116 145, 102 148, 90 152
                 C106 151, 124 152, 144 157
                 C174 165, 200 182, 228 188
-                C248 192, 2
+                C248 192, 268 189, 288 185
+                C262 194, 232 196, 198 188
+                C162 180, 126 184, 92 186
+                C126 190, 162 189, 196 196
+                C232 204, 268 202, 304 192
+                C332 185, 356 188, 372 200
+                C388 214, 398 234, 396 258
+                C394 274, 382 284, 376 294
+                C372 302, 382 314, 386 326
+                C390 334, 396 338, 400 342 Z
+              "
+              fill="url(#sakuraBarkGrad)"
+              stroke="#c084fc"
+              strokeOpacity="0.18"
+              strokeWidth="0.9"
+            />
+
+            <path
+              d="M366 184 C340 168, 312 162, 284 176 C262 186, 246 198, 222 184 C198 170, 174 168, 152 176"
+              fill="none"
+              stroke="url(#sakuraBarkGrad)"
+              strokeWidth="6.5"
+            />
+            <path
+              d="M366 184 C340 168, 312 162, 284 176 C262 186, 246 198, 222 184 C198 170, 174 168, 152 176"
+              fill="none"
+              stroke="url(#sakuraBarkHighlight)"
+              strokeWidth="1.1"
+            />
+
+            <g fill="none" stroke="url(#sakuraBarkGrad)">
+              <path d="M380 184 C414 172, 444 166, 476 154" strokeWidth="4.2" />
+              <path d="M438 168 C458 174, 474 176, 490 182" strokeWidth="2.4" />
+              <path d="M408 128 C400 104, 394 86, 388 70" strokeWidth="2.8" />
+              <path d="M434 106 C446 110, 458 114, 468 122" strokeWidth="2" />
+              <path d="M352 172 C346 144, 342 118, 336 94" strokeWidth="3.2" />
+              <path d="M346 132 C360 118, 370 104, 374 86" strokeWidth="2" />
+              <path d="M268 104 C288 90, 308 76, 324 62" strokeWidth="2.8" />
+              <path d="M242 64 C224 66, 212 70, 200 76" strokeWidth="2" />
+              <path d="M214 104 C196 96, 182 90, 170 86" strokeWidth="2" />
+              <path d="M162 154 C146 138, 134 128, 122 122" strokeWidth="2.4" />
+              <path d="M112 186 C98 198, 92 212, 92 228" strokeWidth="2.2" />
+              <path d="M128 188 C114 202, 108 214, 104 224" strokeWidth="1.8" />
+              <path d="M448 276 C452 260, 452 248, 448 238" strokeWidth="2" />
+              <path d="M472 286 C484 290, 492 294, 500 300" strokeWidth="1.9" />
+              <path d="M276 361 C254 368, 232 372, 210 374" strokeWidth="2.4" />
+              <path d="M226 355 C208 346, 190 344, 174 344" strokeWidth="1.8" />
+              <path d="M358 358 C346 368, 336 372, 326 374" strokeWidth="1.8" />
+            </g>
+
+            <g fill="none" strokeLinecap="round">
+              <path
+                d="M412 332 C410 304, 412 272, 404 238 C396 212, 380 192, 352 182"
+                stroke="#f5d0fe"
+                strokeOpacity="0.2"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M402 336 C398 314, 386 302, 392 286 C398 270, 408 254, 402 228"
+                stroke="#07020e"
+                strokeOpacity="0.7"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M418 326 C418 302, 418 280, 412 258"
+                stroke="#07020e"
+                strokeOpacity="0.6"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M364 190 C320 196, 260 202, 196 190 C158 184, 128 184, 102 186"
+                stroke="#f5d0fe"
+                strokeOpacity="0.18"
+                strokeWidth="1.1"
+              />
+              <path
+                d="M306 176 C282 160, 266 138, 258 112"
+                stroke="#f5d0fe"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+              />
+              <path
+                d="M398 348 C356 358, 304 360, 248 358"
+                stroke="#f5d0fe"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+              />
+            </g>
+          </g>
+
+          {buds.map((bd, idx) => (
+            <SakuraBud key={`bud-${idx}`} x={bd.x} y={bd.y} rotate={bd.rotate} scale={bd.scale} />
+          ))}
+
+          {driftingPetals.map((pt, idx) => (
+            <SakuraPetal key={`pt-${idx}`} x={pt.x} y={pt.y} rotate={pt.rotate} scale={pt.scale} />
+          ))}
+
+          {blossoms.map((b, idx) => (
+            <SakuraBlossom
+              key={`bl-${idx}`}
+              x={b.x}
+              y={b.y}
+              scale={b.scale}
+              rotate={b.rotate}
+              opacity={b.opacity ?? 0.94}
+              tone={b.tone ?? 'sakura'}
+            />
+          ))}
+
+          <line x1="20" y1="364" x2="540" y2="364" stroke="#c084fc" strokeOpacity="0.22" strokeWidth="1.1" />
+        </svg>
+      );
+    }
+
+    function StageBackground() {
+      const sparks = [
+        { cx: 112, cy: 165, r: 1.8, dur: '4.6s', delay: '0s', fill: '#f5d0fe' },
+        { cx: 196, cy: 420, r: 1.4, dur: '5.8s', delay: '1.1s', fill: '#c4b5fd' },
+        { cx: 88, cy: 610, r: 2.1, dur: '5.1s', delay: '0.7s', fill: '#fbcfe8' },
+        { cx: 340, cy: 112, r: 1.5, dur: '6.2s', delay: '1.8s', fill: '#38bdf8' },
+        { cx: 1090, cy: 130, r: 1.7, dur: '5.4s', delay: '0.4s', fill: '#f5d0fe' },
+        { cx: 1290, cy: 260, r: 2.0, dur: '4.8s', delay: '1.5s', fill: '#d8b4fe' },
+        { cx: 1355, cy: 540, r: 1.6, dur: '6.0s', delay: '0.9s', fill: '#38bdf8' },
+        { cx: 1245, cy: 730, r: 1.9, dur: '5.2s', delay: '2.1s', fill: '#fbcfe8' },
+        { cx: 690, cy: 84, r: 1.5, dur: '4.9s', delay: '0.3s', fill: '#fae8ff' },
+        { cx: 740, cy: 825, r: 1.7, dur: '5.7s', delay: '1.3s', fill: '#c4b5fd' },
+      ];
+
+      return (
+        <div className="aomori-global-bg" aria-hidden="true">
+          <div className="aomori-bg-grid" />
+          <div className="aomori-spotlight-left" />
+          <div className="aomori-spotlight-right" />
+
+          <svg
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 h-full w-full"
+          >
+            <defs>
+              <linearGradient id="stageArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#a855f7" stopOpacity="0" />
+                <stop offset="50%" stopColor="#d8b4fe" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="horizonMountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#26104a" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#090314" stopOpacity="0.85" />
+              </linearGradient>
+            </defs>
+
+            <g fill="none" stroke="#d8b4fe">
+              <circle cx="720" cy="360" r="395" strokeOpacity="0.06" strokeWidth="1" strokeDasharray="6 10" />
+              <circle cx="720" cy="360" r="485" strokeOpacity="0.045" strokeWidth="1" />
+              <circle cx="720" cy="360" r="590" strokeOpacity="0.035" strokeWidth="1" strokeDasharray="2 14" />
+            </g>
+
+            <path d="M180 78 Q720 18 1260 78" fill="none" stroke="url(#stageArcGrad)" strokeWidth="1" />
+
+            <g transform="translate(64, 240)" stroke="#d8b4fe" fill="none" opacity="0.11">
+              <circle cx="0" cy="0" r="22" strokeWidth="1" strokeDasharray="4 4" />
+              <path d="M-30 0 H-12 M12 0 H30 M0 -30 V-12 M0 12 V30" strokeWidth="1" />
+              <polygon points="0,-6 6,0 0,6 -6,0" fill="#f5d0fe" fillOpacity="0.35" stroke="none" />
+            </g>
+
+            <g transform="translate(76, 515)" stroke="#c4b5fd" fill="none" opacity="0.1">
+              <path
+                d="M-6 -18 H6 V-6 H18 V6 H6 V18 H-6 V6 H-18 V-6 H-6 Z"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              <circle cx="0" cy="0" r="3" fill="#d8b4fe" fillOpacity="0.35" stroke="none" />
+            </g>
+
+            <g transform="translate(56, 680)" opacity="0.12" fill="none" stroke="#f5d0fe">
+              <path d="M0 -14 L3.5 -3.5 L14 0 L3.5 3.5 L0 14 L-3.5 3.5 L-14 0 L-3.5 -3.5 Z" strokeWidth="1" />
+            </g>
+
+            <g transform="translate(1366, 225)" stroke="#38bdf8" fill="none" opacity="0.11">
+              <polygon points="0,-24 6,-13 -6,-13" strokeWidth="1.1" />
+              <circle cx="18" cy="-4" r="5.5" strokeWidth="1.1" />
+              <path d="M-4 11 L4 19 M4 11 L-4 19" strokeWidth="1.1" />
+              <rect x="-23" y="-9" width="10" height="10" rx="1.5" strokeWidth="1.1" />
+            </g>
+
+            <g transform="translate(1372, 485)" stroke="#d8b4fe" fill="none" opacity="0.11">
+              <polygon points="0,-26 16,0 0,26 -16,0" strokeWidth="1.1" />
+              <polygon points="0,-14 8,0 0,14 -8,0" strokeWidth="0.9" strokeOpacity="0.7" />
+              <line x1="-26" y1="0" x2="26" y2="0" strokeWidth="0.8" strokeDasharray="3 4" />
+            </g>
+
+            <g transform="translate(1358, 690)" opacity="0.12" fill="none" stroke="#fbcfe8">
+              <path d="M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3 Z" strokeWidth="1" />
+            </g>
+
+            <g fill="#d8b4fe" fillOpacity="0.14" fontSize="9" fontFamily="monospace" letterSpacing="3">
+              <text x="28" y="405" transform="rotate(-90 28 405)">GALA // EVENT NIGHT</text>
+              <text x="1414" y="385" transform="rotate(90 1414 385)">AOMORI // SERVER AWARDS</text>
+            </g>
+
+            <path
+              d="M0 900 L0 808 L170 762 L320 818 L510 748 L720 812 L940 752 L1130 810 L1295 760 L1440 806 L1440 900 Z"
+              fill="url(#horizonMountainGrad)"
+              stroke="#a78bfa"
+              strokeOpacity="0.1"
+              strokeWidth="1"
+            />
+            <line x1="0" y1="842" x2="1440" y2="842" stroke="#c084fc" strokeOpacity="0.08" strokeWidth="1" />
+
+            {sparks.map((sp, i) => (
+              <circle
+                key={`sp-${i}`}
+                cx={sp.cx}
+                cy={sp.cy}
+                r={sp.r}
+                fill={sp.fill}
+                className="gala-spark"
+                style={{ animationDuration: sp.dur, animationDelay: sp.delay }}
+              />
+            ))}
+          </svg>
+        </div>
+      );
+    }
+
+    function ResolvedLocalVideo({ clip, className = 'aspect-video w-full rounded-xl bg-black', autoPlay = false, loop = false, muted = false, playbackRate = 1, videoRef: externalRef = null, onError: externalOnError = null }) {
+      const [src, setSrc] = useState(() => {
+        if (!clip?.mediaId) return clip?.url || '';
+        return sessionVideoUrls.get(clip.mediaId) || clip.url || '';
+      });
+      const [status, setStatus] = useState('loading');
+      const [retryCount, setRetryCount] = useState(0);
+      const internalRef = useRef(null);
+      const targetRef = externalRef || internalRef;
+
+      useEffect(() => {
+        let active = true;
+        setStatus('loading');
+        setRetryCount(0);
+
+        if (clip?.mediaId) {
+          const cached = sessionVideoUrls.get(clip.mediaId);
+          if (cached) {
+            setSrc(cached);
+          }
+          getLocalVideoUrl(clip.mediaId).then((resolved) => {
+            if (!active) return;
+            if (resolved) {
+              setSrc(resolved);
+            } else if (!cached) {
+              setSrc('');
+              setStatus('missing');
+            }
+          });
+        } else {
+          setSrc(clip?.url || '');
+        }
+
+        return () => {
+          active = false;
+        };
+      }, [clip?.id, clip?.mediaId, clip?.url]);
+
+      useEffect(() => {
+        if (targetRef.current && typeof playbackRate === 'number') {
+          targetRef.current.playbackRate = playbackRate;
+        }
+      }, [playbackRate, src, targetRef]);
+
+      function handleVideoError(e) {
+        if (clip?.mediaId && retryCount < 2) {
+          const nextRetry = retryCount + 1;
+          setRetryCount(nextRetry);
+          getLocalVideoUrl(clip.mediaId, { forceRefresh: true }).then((freshUrl) => {
+            if (freshUrl) {
+              setSrc(freshUrl);
+              setStatus('loading');
+            } else {
+              setStatus('missing');
+              if (externalOnError) externalOnError(e);
+            }
+          });
+          return;
+        }
+        setStatus('missing');
+        if (externalOnError) externalOnError(e);
+      }
+
+      if (!src) {
+        return (
+          <div className="flex aspect-video w-full flex-col items-center justify-center rounded-xl border border-amber-400/30 bg-obsidian/90 p-5 text-center">
+            <p className="text-sm font-semibold text-amber-200">
+              Este video local no se encuentra disponible en esta sesión del navegador.
+            </p>
+            <p className="mt-1 text-xs text-violet-200/75">
+              Podés volver a cargarlo desde tu PC en el Panel de Administración.
+            </p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="relative">
+          <video
+            ref={targetRef}
+            key={`${clip?.id || 'vid'}-${src}-${retryCount}`}
+            src={src}
+            controls
+            playsInline
+            preload="auto"
+            autoPlay={autoPlay}
+            loop={loop}
+            muted={muted}
+            onLoadedMetadata={() => {
+              setStatus('ready');
+              if (targetRef.current && typeof playbackRate === 'number') {
+                targetRef.current.playbackRate = playbackRate;
+              }
+            }}
+            onCanPlay={() => setStatus('ready')}
+            onError={handleVideoError}
+            className={className}
+          />
+          {status === 'missing' && (
+            <div className="mt-2 rounded-lg border border-amber-400/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
+              No se pudo reproducir el video en este navegador. Probá volver a seleccionarlo desde tu PC.
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ClipPlayerCard({ clip, onOpenCinema, onPickNominee, isNomineeSelected = false }) {
+      const [isOpen, setIsOpen] = useState(true);
+      const parsed = useMemo(() => {
+        if (clip.sourceType === 'upload' || clip.mediaId) {
+          return { kind: 'local', provider: 'Archivo PC' };
+        }
+        return parseVideoUrl(clip.url);
+      }, [clip]);
+
+      const protagonist = useMemo(
+        () => PARTICIPANTS.find((p) => p.id === clip.nomineeId) || null,
+        [clip.nomineeId]
+      );
+
+      return (
+        <div className="rounded-2xl border border-violet-300/20 bg-obsidian/80 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {protagonist && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-950/70 px-2.5 py-0.5 text-xs font-medium text-violet-100">
+                  <span style={{ color: protagonist.accent }}>
+                    <KamonIcon id={protagonist.id} className="w-3.5 h-3.5" />
+                  </span>
+                  {protagonist.name}
+                </span>
+              )}
+              {protagonist && onPickNominee && (
+                <button
+                  type="button"
+                  onClick={() => onPickNominee(protagonist.id)}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                    isNomineeSelected
+                      ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                      : 'bg-violet-500/20 text-lavenderMist border border-violet-300/25 hover:bg-violet-500/35'
+                  }`}
+                >
+                  {isNomineeSelected ? 'Seleccionado para votar' : `Votar a ${protagonist.name}`}
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsOpen((prev) => !prev)}
+                className="rounded-lg border border-violet-300/25 bg-violet-950/60 px-2.5 py-1 text-xs font-semibold text-lavenderMist hover:text-white"
+              >
+                {isOpen ? 'Ocultar' : 'Reproducir'}
+              </button>
+              {onOpenCinema && (
+                <button
+                  type="button"
+                  onClick={() => onOpenCinema(clip)}
+                  className="rounded-lg bg-violet-500/85 px-2.5 py-1 text-xs font-semibold text-white hover:bg-violet-400"
+                >
+                  Ver en Cine
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isOpen && (
+            <div className="overflow-hidden rounded-xl border border-violet-300/15 bg-black/80">
+              {parsed?.kind === 'local' ? (
+                <ResolvedLocalVideo clip={clip} />
+              ) : parsed?.kind === 'embed' ? (
+                <div className="aspect-video w-full">
+                  <iframe
+                    src={parsed.embedUrl}
+                    title="Clip de categoría"
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                </div>
+              ) : (
+                <video
+                  src={clip.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video w-full bg-black"
+                />
+              )}
+            </div>
+          )}
+
+          {clip.note && (
+            <p className="text-xs text-violet-200/80">{clip.note}</p>
+          )}
+        </div>
+      );
+    }
+
+    function CinemaClipModal({ clip, onClose }) {
+      const videoRef = useRef(null);
+      const [playbackRate, setPlaybackRate] = useState(1);
+      const [isMuted, setIsMuted] = useState(false);
+      const [isLoop, setIsLoop] = useState(false);
+
+      const parsed = useMemo(() => {
+        if (!clip) return null;
+        if (clip.sourceType === 'upload' || clip.mediaId) {
+          return { kind: 'local', provider: 'Archivo PC' };
+        }
+        return parseVideoUrl(clip.url);
+      }, [clip]);
+
+      const protagonist = useMemo(
+        () => (clip ? PARTICIPANTS.find((p) => p.id === clip.nomineeId) || null : null),
+        [clip]
+      );
+
+      useEffect(() => {
+        if (!clip) return;
+        function onKeyDown(e) {
+          if (e.key === 'Escape') onClose();
+        }
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [clip, onClose]);
+
+      useEffect(() => {
+        if (videoRef.current) {
+          videoRef.current.playbackRate = playbackRate;
+        }
+      }, [playbackRate, clip]);
+
+      useEffect(() => {
+        if (videoRef.current) {
+          videoRef.current.muted = isMuted;
+        }
+      }, [isMuted, clip]);
+
+      useEffect(() => {
+        if (videoRef.current) {
+          videoRef.current.loop = isLoop;
+        }
+      }, [isLoop, clip]);
+
+      if (!clip) return null;
+
+      const isNativeVideo = parsed?.kind === 'local' || parsed?.kind === 'file';
+
+      return (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#090314]/90 p-4 backdrop-blur-md"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-4xl rounded-3xl border border-violet-300/30 bg-[#140829] p-5 shadow-[0_0_60px_rgba(168,85,247,0.3)] sm:p-7 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-violet-300/30 bg-violet-950/70 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-lavenderMist">
+                  MODO CINE
+                </span>
+                {protagonist && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-obsidian/80 px-2.5 py-0.5 text-xs text-violet-100">
+                    <span style={{ color: protagonist.accent }}>
+                      <KamonIcon id={protagonist.id} className="w-3.5 h-3.5" />
+                    </span>
+                    {protagonist.name}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-3.5 py-1.5 text-xs font-bold text-lavenderMist hover:bg-violet-900/70 hover:text-white"
+              >
+                ✕ Cerrar Cine
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-violet-300/20 bg-black">
+              {parsed?.kind === 'local' ? (
+                <ResolvedLocalVideo
+                  clip={clip}
+                  videoRef={videoRef}
+                  autoPlay
+                  loop={isLoop}
+                  muted={isMuted}
+                  playbackRate={playbackRate}
+                  className="aspect-video w-full max-h-[68vh] bg-black"
+                />
+              ) : parsed?.kind === 'embed' ? (
+                <div className="aspect-video w-full max-h-[68vh]">
+                  <iframe
+                    src={parsed.embedUrl}
+                    title="Clip en modo cine"
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                </div>
+              ) : (
+                <video
+                  ref={videoRef}
+                  src={clip.url}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="aspect-video w-full max-h-[68vh] bg-black"
+                />
+              )}
+            </div>
+
+            {isNativeVideo && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-300/15 bg-obsidian/75 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-violet-200/75 mr-1">Velocidad:</span>
+                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setPlaybackRate(rate)}
+                      className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                        playbackRate === rate
+                          ? 'bg-violet-500 text-white'
+                          : 'border border-violet-300/20 bg-violet-950/50 text-violet-100 hover:border-violet-300/45'
+                      }`}
+                    >
+                      {rate}x
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted((m) => !m)}
+                    className="rounded-lg border border-violet-300/25 bg-violet-950/60 px-3 py-1 font-semibold text-lavenderMist hover:text-white"
+                  >
+                    {isMuted ? '🔇 Silenciado' : '🔊 Audio activo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsLoop((l) => !l)}
+                    className={`rounded-lg border px-3 py-1 font-semibold transition ${
+                      isLoop
+                        ? 'border-violet-300 bg-violet-500/35 text-white'
+                        : 'border-violet-300/25 bg-violet-950/60 text-lavenderMist hover:text-white'
+                    }`}
+                  >
+                    🔁 Bucle: {isLoop ? 'Sí' : 'No'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {clip.note && (
+              <p className="rounded-xl border border-violet-300/15 bg-obsidian/65 px-4 py-2.5 text-xs text-violet-100/90">
+                {clip.note}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function ClipEditorSection({ clips, onChangeClips, heading = 'Clips de la Categoría' }) {
+      const [inputMode, setInputMode] = useState('upload');
+      const [uploadedMediaId, setUploadedMediaId] = useState('');
+      const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState('');
+      const [uploadedMimeType, setUploadedMimeType] = useState('');
+      const [isUploading, setIsUploading] = useState(false);
+      const [isDragging, setIsDragging] = useState(false);
+      const [urlInput, setUrlInput] = useState('');
+      const [nomineeId, setNomineeId] = useState('');
+      const [noteInput, setNoteInput] = useState('');
+      const [editingIndex, setEditingIndex] = useState(null);
+      const [errorMsg, setErrorMsg] = useState('');
+      const fileInputRef = useRef(null);
+
+      async function processSelectedFile(file) {
+        if (!file) return;
+        const isVideoFile =
+          file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v|mkv)$/i.test(file.name);
+        if (!isVideoFile) {
+          setErrorMsg('Seleccioná un archivo de video válido (MP4, WebM, MOV, OGG).');
+          return;
+        }
+
+        setIsUploading(true);
+        setErrorMsg('');
+        try {
+          const mediaId = `vid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+          const objectUrl = await saveLocalVideoBlob(mediaId, file);
+          setUploadedMediaId(mediaId);
+          setUploadedPreviewUrl(objectUrl);
+          setUploadedMimeType(file.type || 'video/mp4');
+          setInputMode('upload');
+        } catch (err) {
+          console.error('Error al cargar video local:', err);
+          setErrorMsg('No se pudo procesar el archivo de video desde tu PC.');
+        } finally {
+          setIsUploading(false);
+        }
+      }
+
+      function handleFileChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) processSelectedFile(file);
+        e.target.value = '';
+      }
+
+      function handleDropFile(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+        const file = e.dataTransfer?.files && e.dataTransfer.files[0];
+        if (file) processSelectedFile(file);
+      }
+
+      function resetDraft() {
+        setUploadedMediaId('');
+        setUploadedPreviewUrl('');
+        setUploadedMimeType('');
+        setUrlInput('');
+        setNomineeId('');
+        setNoteInput('');
+        setEditingIndex(null);
+        setErrorMsg('');
+      }
+
+      function handleSaveClip() {
+        setErrorMsg('');
+        if (isUploading) {
+          setErrorMsg('Esperá a que termine de cargarse el video desde tu PC.');
+          return;
+        }
+
+        let clipPayload = null;
+
+        if (inputMode === 'upload') {
+          if (!uploadedMediaId && !uploadedPreviewUrl) {
+            setErrorMsg('Subí un archivo de video desde tu PC antes de añadir el clip.');
+            return;
+          }
+          clipPayload = {
+            id: editingIndex !== null && clips[editingIndex]?.id
+              ? clips[editingIndex].id
+              : `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            sourceType: 'upload',
+            mediaId: uploadedMediaId || clips[editingIndex]?.mediaId || '',
+            mimeType: uploadedMimeType || clips[editingIndex]?.mimeType || 'video/mp4',
+            url: uploadedPreviewUrl || clips[editingIndex]?.url || '',
+            nomineeId,
+            note: noteInput.trim(),
+          };
+        } else {
+          const cleanUrl = urlInput.trim();
+          if (!cleanUrl) {
+            setErrorMsg('Pegá un enlace de video antes de añadir el clip.');
+            return;
+          }
+          const parsed = parseVideoUrl(cleanUrl);
+          clipPayload = {
+            id: editingIndex !== null && clips[editingIndex]?.id
+              ? clips[editingIndex].id
+              : `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            sourceType: 'link',
+            url: parsed ? parsed.rawUrl : cleanUrl,
+            nomineeId,
+            note: noteInput.trim(),
+          };
+        }
+
+        if (editingIndex !== null) {
+          const updated = clips.map((c, idx) => (idx === editingIndex ? clipPayload : c));
+          onChangeClips(updated);
+        } else {
+          onChangeClips([...clips, clipPayload]);
+        }
+        resetDraft();
+      }
+
+      function handleStartEdit(idx) {
+        const target = clips[idx];
+        if (!target) return;
+        setEditingIndex(idx);
+        const isLocal = target.sourceType === 'upload' || Boolean(target.mediaId);
+        setInputMode(isLocal ? 'upload' : 'link');
+        setUploadedMediaId(target.mediaId || '');
+        setUploadedPreviewUrl(isLocal ? (sessionVideoUrls.get(target.mediaId) || target.url || '') : '');
+        setUploadedMimeType(target.mimeType || 'video/mp4');
+        setUrlInput(isLocal ? '' : (target.url || ''));
+        setNomineeId(target.nomineeId || '');
+        setNoteInput(target.note || '');
+        setErrorMsg('');
+      }
+
+      function handleRemoveClip(idx) {
+        const target = clips[idx];
+        if (target?.mediaId) {
+          const stillUsedElsewhere = clips.some(
+            (c, i) => i !== idx && c.mediaId === target.mediaId
+          );
+          if (!stillUsedElsewhere) {
+            deleteLocalVideoBlob(target.mediaId);
+          }
+        }
+        onChangeClips(clips.filter((_, i) => i !== idx));
+        if (editingIndex === idx) resetDraft();
+      }
+
+      return (
+        <div className="rounded-2xl border border-violet-300/20 bg-obsidian/70 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-lavenderMist">
+                {heading} ({clips.length})
+              </p>
+              <p className="text-[11px] text-violet-200/75">
+                Subí videos desde tu PC para reproducirlos directo en la gala o pegá un enlace.
+              </p>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-violet-300/25 bg-violet-950/60 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode('upload');
+                  setErrorMsg('');
+                }}
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  inputMode === 'upload'
+                    ? 'bg-violet-500 text-white'
+                    : 'text-violet-200 hover:text-white'
+                }`}
+              >
+                💻 Subir desde PC
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode('link');
+                  setErrorMsg('');
+                }}
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  inputMode === 'link'
+                    ? 'bg-violet-500 text-white'
+                    : 'text-violet-200 hover:text-white'
+                }`}
+              >
+                🔗 Pegar Enlace
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {inputMode === 'upload' ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDropFile}
+                className={`rounded-2xl border-2 border-dashed p-4 text-center transition ${
+                  isDragging
+                    ? 'border-violet-300 bg-violet-600/25'
+                    : 'border-violet-300/30 bg-violet-950/35 hover:border-violet-300/55'
+                }`}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="video/*,.mp4,.webm,.mov,.ogg,.m4v"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                <p className="text-xs font-semibold text-white">
+                  Arrastrá tu video aquí o elegilo desde tu PC
+                </p>
+                <p className="mt-1 text-[11px] text-violet-200/75">
+                  MP4, WebM, MOV, OGG · Se reproduce dentro de la página sin abrir enlaces externos
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                    className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
+                  >
+                    {isUploading ? 'Cargando video...' : 'Seleccionar Archivo de Video'}
+                  </button>
+
+                  {(uploadedMediaId || uploadedPreviewUrl) && (
+                    <span className="rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+                      Video local cargado y listo
+                    </span>
+                  )}
+                </div>
+
+                {uploadedPreviewUrl && (
+                  <div className="mt-3 overflow-hidden rounded-xl border border-violet-300/20 bg-black">
+                    <video
+                      src={uploadedPreviewUrl}
+                      controls
+                      playsInline
+                      className="max-h-48 w-full object-contain bg-black"
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                  Enlace del clip (YouTube, Twitch, Streamable o .mp4/.webm)
+                </label>
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=... o https://.../clip.mp4"
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/45 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                  Nominado protagonista (opcional)
+                </label>
+                <select
+                  value={nomineeId}
+                  onChange={(e) => setNomineeId(e.target.value)}
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/60 px-3 py-2 text-xs text-white focus:border-violet-300 focus:outline-none"
+                >
+                  <option value="">Sin nominado específico</option>
+                  {PARTICIPANTS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                  Nota breve (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Ej. Minuto 0:24 la reacción"
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/45 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {errorMsg && (
+              <p className="text-xs font-medium text-rose-300">{errorMsg}</p>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleSaveClip}
+                className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
+              >
+                {editingIndex !== null ? 'Guardar Cambios del Clip' : '+ Añadir Video Clip'}
+              </button>
+              {editingIndex !== null && (
+                <button
+                  type="button"
+                  onClick={resetDraft}
+                  className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-3.5 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
+                >
+                  Cancelar edición
+                </button>
+              )}
+            </div>
+          </div>
+
+          {clips.length > 0 && (
+            <div className="space-y-2 border-t border-violet-300/15 pt-3">
+              {clips.map((clip, idx) => {
+                const nom = PARTICIPANTS.find((p) => p.id === clip.nomineeId);
+                const isLocal = clip.sourceType === 'upload' || Boolean(clip.mediaId);
+                return (
+                  <div
+                    key={clip.id || idx}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/15 bg-violet-950/35 px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="font-bold text-lavenderMist">Clip #{idx + 1}</span>
+                      {nom && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/20 bg-obsidian/70 px-2 py-0.5 text-[11px] text-violet-100">
+                          <span style={{ color: nom.accent }}>
+                            <KamonIcon id={nom.id} className="w-3 h-3" />
+                          </span>
+                          {nom.name}
+                        </span>
+                      )}
+                      <span className="rounded bg-violet-900/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-violet-200">
+                        {isLocal ? 'Video PC' : 'Enlace'}
+                      </span>
+                      {clip.note && (
+                        <span className="truncate text-[11px] text-violet-200/75">{clip.note}</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(idx)}
+                        className="rounded-lg border border-violet-300/25 bg-violet-950/70 px-2.5 py-1 text-[11px] font-semibold text-lavenderMist hover:text-white"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveClip(idx)}
+                        className="rounded-lg border border-rose-400/30 bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function App() {
+      const [state, setState] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            const cats = Array.isArray(parsed.categories)
+              ? parsed.categories.map((c) => ({
+                  ...c,
+                  clips: Array.isArray(c.clips) ? c.clips : [],
+                }))
+              : INITIAL_CATEGORIES;
+            return {
+              ...DEFAULT_STATE,
+              ...parsed,
+              categories: cats,
+              activeCategoryId: parsed.activeCategoryId || (cats[0] ? cats[0].id : ''),
+            };
+          }
+        } catch (err) {
+          console.error('Error leyendo estado local:', err);
+        }
+        return DEFAULT_STATE;
+      });
+
+      useEffect(() => {
+        const mediaIds = [];
+        for (const cat of state.categories || []) {
+          for (const clip of cat.clips || []) {
+            if (clip?.mediaId) mediaIds.push(clip.mediaId);
+          }
+        }
+        mediaIds.forEach((id) => {
+          getLocalVideoUrl(id);
+        });
+      }, [state.categories]);
+
+      const [activeTab, setActiveTab] = useState('inicio');
+      const [voterId, setVoterId] = useState('hsuebi');
+      const [selectedNominee, setSelectedNominee] = useState('');
+      const [feedback, setFeedback] = useState(null);
+      const [cinemaClip, setCinemaClip] = useState(null);
+
+      const [newCategoryTitle, setNewCategoryTitle] = useState('');
+      const [newCategoryJp, setNewCategoryJp] = useState('特別部門');
+      const [newCategoryDescription, setNewCategoryDescription] = useState('');
+      const [newCategoryNominees, setNewCategoryNominees] = useState(() => PARTICIPANTS.map((p) => p.id));
+      const [newCategoryClips, setNewCategoryClips] = useState([]);
+
+      const [editingCategoryId, setEditingCategoryId] = useState(null);
+      const [editTitle, setEditTitle] = useState('');
+      const [editJp, setEditJp] = useState('');
+      const [editDescription, setEditDescription] = useState('');
+      const [editNominees, setEditNominees] = useState([]);
+      const [editClips, setEditClips] = useState([]);
+      const [adminNotice, setAdminNotice] = useState(null);
+
+      const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+      const [adminInput, setAdminInput] = useState('');
+      const [adminError, setAdminError] = useState('');
+
+      useEffect(() => {
+        try {
+          const lightweightState = {
+            ...state,
+            categories: (state.categories || []).map((cat) => ({
+              ...cat,
+              clips: (cat.clips || []).map((clip) => {
+                if (clip.sourceType === 'upload' || clip.mediaId) {
+                  const { url, ...rest } = clip;
+                  return {
+                    ...rest,
+                    url: url && url.startsWith('data:') ? url : '',
+                  };
+                }
+                return clip;
+              }),
+            })),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweightState));
+        } catch (err) {
+          console.error('Error guardando estado local:', err);
+        }
+      }, [state]);
+
+      useEffect(() => {
+        if (!state.categories.length) {
+          if (state.activeCategoryId) {
+            setState((prev) => ({ ...prev, activeCategoryId: '' }));
+          }
+          return;
+        }
+        const exists = state.categories.some((c) => c.id === state.activeCategoryId);
+        if (!exists) {
+          setState((prev) => ({ ...prev, activeCategoryId: state.categories[0].id }));
+        }
+      }, [state.categories, state.activeCategoryId]);
+
+      const activeCategory = useMemo(
+        () => state.categories.find((c) => c.id === state.activeCategoryId) || state.categories[0] || null,
+        [state.categories, state.activeCategoryId]
+      );
+
+      const categoryVotes = activeCategory ? (state.votesByCategory[activeCategory.id] || {}) : {};
+      const tokenKey = activeCategory ? `${activeCategory.id}:${voterId}` : '';
+      const hasAlreadyVoted = Boolean(activeCategory && (categoryVotes[voterId] || state.usedTokens[tokenKey]));
+
+      const voteCountsByCategory = useMemo(() => {
+        const result = {};
+        for (const cat of state.categories) {
+          const counts = {};
+          for (const p of PARTICIPANTS) counts[p.id] = 0;
+          const vMap = state.votesByCategory[cat.id] || {};
+          Object.values(vMap).forEach((nomId) => {
+            if (counts[nomId] !== undefined) counts[nomId] += 1;
+          });
+          result[cat.id] = counts;
+        }
+        return result;
+      }, [state.categories, state.votesByCategory]);
+
+      function handleCastVote(e) {
+        e.preventDefault();
+        setFeedback(null);
+
+        if (!activeCategory) {
+          setFeedback({ type: 'error', text: 'No hay categorías disponibles para votar.' });
+          return;
+        }
+        if (state.phase !== 'votacion') {
+          setFeedback({ type: 'error', text: 'Las votaciones no están abiertas en esta fase de la gala.' });
+          return;
+        }
+        if (!selectedNominee) {
+          setFeedback({ type: 'error', text: 'Seleccioná a un nominado antes de emitir tu voto.' });
+          return;
+        }
+        if (voterId === selectedNominee) {
+          setFeedback({ type: 'error', text: 'No podés votarte a vos mismo. Elegí a otro participante.' });
+          return;
+        }
+        if (hasAlreadyVoted) {
+          setFeedback({ type: 'error', text: 'Voto bloqueado: ya emitiste tu voto en esta categoría (1 voto por categoría).' });
+          return;
+        }
+
+        setState((prev) => {
+          const prevCatVotes = prev.votesByCategory[activeCategory.id] || {};
+          if (prevCatVotes[voterId] || prev.usedTokens[`${activeCategory.id}:${voterId}`]) {
+            return prev;
+          }
+          return {
+            ...prev,
+            votesByCategory: {
+              ...prev.votesByCategory,
+              [activeCategory.id]: {
+                ...prevCatVotes,
+                [voterId]: selectedNominee,
+              },
+            },
+            usedTokens: {
+              ...prev.usedTokens,
+              [`${activeCategory.id}:${voterId}`]: true,
+            },
+          };
+        });
+
+        const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
+        setSelectedNominee('');
+        setFeedback({
+          type: 'success',
+          text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeCategory.title}".`,
+        });
+      }
+
+      function handleSetPhase(phaseId) {
+        if (!isAdminUnlocked) return;
+        setState((prev) => ({ ...prev, phase: phaseId }));
+      }
+
+      function handleSelectCategory(catId) {
+        setSelectedNominee('');
+        setFeedback(null);
+        setState((prev) => ({ ...prev, activeCategoryId: catId }));
+      }
+
+      function handleOpenCategoryForVoting(catId) {
+        handleSelectCategory(catId);
+        setActiveTab('votaciones');
+      }
+
+      function toggleNomineeSelection(currentList, setList, id) {
+        if (currentList.includes(id)) {
+          if (currentList.length <= 2) return;
+          setList(currentList.filter((item) => item !== id));
+        } else {
+          setList([...currentList, id]);
+        }
+      }
+
+      function handleAddCategory(e) {
+        e.preventDefault();
+        if (!isAdminUnlocked) return;
+        const trimmedTitle = newCategoryTitle.trim();
+        if (!trimmedTitle) {
+          setAdminNotice({ type: 'error', text: 'Ingresá un nombre para la categoría.' });
+          return;
+        }
+        const id = `${trimmedTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`;
+        const created = {
+          id,
+          title: trimmedTitle,
+          jp: (newCategoryJp || '特別部門').trim(),
+          description:
+            newCategoryDescription.trim() ||
+            'Categoría oficial de la gala Nova Aomori 2026.',
+          nominees: newCategoryNominees.length >= 2 ? newCategoryNominees : PARTICIPANTS.map((p) => p.id),
+          clips: newCategoryClips,
+        };
+        setState((prev) => ({
+          ...prev,
+          categories: [...prev.categories, created],
+          activeCategoryId: id,
+        }));
+        setNewCategoryTitle('');
+        setNewCategoryJp('特別部門');
+        setNewCategoryDescription('');
+        setNewCategoryNominees(PARTICIPANTS.map((p) => p.id));
+        setNewCategoryClips([]);
+        setAdminNotice({ type: 'success', text: `Categoría "${created.title}" creada correctamente.` });
+      }
+
+      function startEditingCategory(cat) {
+        setEditingCategoryId(cat.id);
+        setEditTitle(cat.title);
+        setEditJp(cat.jp || '特別部門');
+        setEditDescription(cat.description || '');
+        setEditNominees(cat.nominees && cat.nominees.length >= 2 ? cat.nominees : PARTICIPANTS.map((p) => p.id));
+        setEditClips(Array.isArray(cat.clips) ? cat.clips : []);
+        setAdminNotice(null);
+      }
+
+      function cancelEditingCategory() {
+        setEditingCategoryId(null);
+        setEditTitle('');
+        setEditJp('');
+        setEditDescription('');
+        setEditNominees([]);
+        setEditClips([]);
+      }
+
+      function handleSaveCategoryEdit(e) {
+        e.preventDefault();
+        if (!isAdminUnlocked || !editingCategoryId) return;
+        const trimmedTitle = editTitle.trim();
+        if (!trimmedTitle) {
+          setAdminNotice({ type: 'error', text: 'El título de la categoría no puede estar vacío.' });
+          return;
+        }
+
+        setState((prev) => ({
+          ...prev,
+          categories: prev.categories.map((cat) =>
+            cat.id === editingCategoryId
+              ? {
+                  ...cat,
+                  title: trimmedTitle,
+                  jp: (editJp || '特別部門').trim(),
+                  description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
+                  nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
+                  clips: editClips,
+                }
+              : cat
+          ),
+        }));
+        setAdminNotice({ type: 'success', text: `Categoría "${trimmedTitle}" actualizada.` });
+        cancelEditingCategory();
+      }
+
+      function handleDeleteCategory(catId) {
+        if (!isAdminUnlocked) return;
+        const targetCat = state.categories.find((c) => c.id === catId);
+        for (const clip of targetCat?.clips || []) {
+          if (clip?.mediaId) deleteLocalVideoBlob(clip.mediaId);
+        }
+        setState((prev) => {
+          const remaining = prev.categories.filter((c) => c.id !== catId);
+          const nextVotes = { ...prev.votesByCategory };
+          delete nextVotes[catId];
+
+          const nextTokens = {};
+          Object.entries(prev.usedTokens || {}).forEach(([k, v]) => {
+            if (!k.startsWith(`${catId}:`)) nextTokens[k] = v;
+          });
+
+          const nextRevealed = { ...prev.revealedWinners };
+          delete nextRevealed[catId];
+
+          return {
+            ...prev,
+            categories: remaining,
+            activeCategoryId:
+              prev.activeCategoryId === catId ? (remaining[0] ? remaining[0].id : '') : prev.activeCategoryId,
+            votesByCategory: nextVotes,
+            usedTokens: nextTokens,
+            revealedWinners: nextRevealed,
+          };
+        });
+        if (editingCategoryId === catId) {
+          cancelEditingCategory();
+        }
+        setAdminNotice({ type: 'success', text: 'Categoría eliminada.' });
+      }
+
+      function handleToggleRevealWinner(catId) {
+        setState((prev) => ({
+          ...prev,
+          revealedWinners: {
+            ...prev.revealedWinners,
+            [catId]: !prev.revealedWinners[catId],
+          },
+        }));
+      }
+
+      function handleResetVotes() {
+        if (!isAdminUnlocked) return;
+        setSelectedNominee('');
+        setFeedback(null);
+        setState((prev) => ({
+          ...prev,
+          votesByCategory: {},
+          usedTokens: {},
+          revealedWinners: {},
+        }));
+        setAdminNotice({ type: 'success', text: 'Todos los votos y candados fueron reiniciados.' });
+      }
+
+      function handleUnlockAdmin(e) {
+        e.preventDefault();
+        if (adminInput === ADMIN_PASSCODE) {
+          setIsAdminUnlocked(true);
+          setAdminError('');
+          setAdminInput('');
+        } else {
+          setAdminError('Clave incorrecta. Solo el organizador puede acceder al modo Admin.');
+        }
+      }
+
+      const petals = Array.from({ length: 12 }, (_, i) => ({
+        left: `${(i * 8.3) % 100}%`,
+        duration: `${10 + (i % 6) * 2.4}s`,
+        delay: `${(i % 5) * 1.5}s`,
+        size: 10 + (i % 4) * 3,
+      }));
+
+      return (
+        <div className="relative min-h-screen text-violet-50">
+          <StageBackground />
+
+          {petals.map((p, idx) => (
+            <div
+              key={idx}
+              className="sakura-petal"
+              style={{
+                left: p.left,
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                animationDuration: p.duration,
+                animationDelay: p.delay,
+              }}
+            >
+              <svg viewBox="0 0 24 24" className="w-full h-full">
+                <path
+                  d="M12 2 C8 7, 4 10, 12 22 C20 10, 16 7, 12 2 Z"
+                  fill="#f5d0fe"
+                  fillOpacity="0.65"
+                />
+              </svg>
+            </div>
+          ))}
+
+          <header className="sticky top-0 z-30 border-b border-violet-300/15 bg-[#160a2c]/85 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-violet-300/40 bg-violet-950/75 shadow-[0_0_18px_rgba(168,85,247,0.28)]"
+                  title="Trofeo Nova Aomori Awards"
+                >
+                  <svg viewBox="0 0 48 48" className="h-7 w-7" fill="none">
+                    <defs>
+                      <linearGradient id="naaTrophyGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+                        <stop offset="0%" stopColor="#fae8ff" />
+                        <stop offset="50%" stopColor="#d8b4fe" />
+                        <stop offset="100%" stopColor="#a855f7" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M24 4.5 L25.2 7.8 L28.5 9 L25.2 10.2 L24 13.5 L22.8 10.2 L19.5 9 L22.8 7.8 Z"
+                      fill="#fbcfe8"
+                      opacity="0.95"
+                    />
+                    <path
+                      d="M16 15.5 C10.5 15.5, 10.5 23, 16.5 24"
+                      stroke="url(#naaTrophyGrad)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 15.5 C37.5 15.5, 37.5 23, 31.5 24"
+                      stroke="url(#naaTrophyGrad)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M15.5 14 H32.5 C32.5 22.5, 29 28, 24 29.5 C19 28, 15.5 22.5, 15.5 14 Z"
+                      fill="url(#naaTrophyGrad)"
+                      fillOpacity="0.28"
+                      stroke="url(#naaTrophyGrad)"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="24" cy="20.5" r="2.1" fill="#fbcfe8" />
+                    <path
+                      d="M24 16.6 C25.2 18.2, 25.2 19, 24 20.5 C22.8 19, 22.8 18.2, 24 16.6 Z"
+                      fill="#fae8ff"
+                      opacity="0.8"
+                    />
+                    <path d="M24 29.5 V35" stroke="url(#naaTrophyGrad)" strokeWidth="2.2" strokeLinecap="round" />
+                    <path
+                      d="M18.5 35 H29.5 L31.5 39.5 H16.5 Z"
+                      fill="url(#naaTrophyGrad)"
+                      fillOpacity="0.35"
+                      stroke="url(#naaTrophyGrad)"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                    <line x1="15" y1="41.5" x2="33" y2="41.5" stroke="#d8b4fe" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="font-display text-sm font-bold tracking-[0.22em] text-white">
+                    NOVA AOMORI AWARDS
+                  </p>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-violet-200/65">
+                    Nova Aomori Server · 2026
+                  </p>
+                </div>
+              </div>
+
+              <nav className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'inicio', label: 'Inicio' },
+                  { id: 'categorias', label: 'Categorías' },
+                  { id: 'votaciones', label: 'Votaciones' },
+                  { id: 'ganadores', label: 'Ganadores' },
+                  { id: 'admin', label: 'Admin' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${
+                      activeTab === tab.id
+                        ? 'bg-violet-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.4)]'
+                        : 'border border-violet-300/15 bg-violet-950/35 text-violet-100/85 hover:border-violet-300/40 hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 space-y-12">
+            {activeTab === 'inicio' && (
+              <section className="space-y-10">
+                <div className="grid items-center gap-8 rounded-3xl border border-violet-300/20 bg-[#140829]/70 p-6 md:grid-cols-12 md:p-10">
+                  <div className="relative flex items-center justify-center md:col-span-6">
+                    <span className="vertical-jp absolute left-1 top-3 font-jp text-xs tracking-[0.35em] text-violet-200/50 select-none">
+                      ノヴァ青森アワード
+                    </span>
+                    <SakuraTreeHero />
+                    <span className="vertical-jp absolute right-1 bottom-3 font-jp text-xs tracking-[0.35em] text-violet-200/50 select-none">
+                      栄光の夜・二〇二六
+                    </span>
+                  </div>
+
+                  <div className="space-y-5 md:col-span-6">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-violet-950/50 px-3.5 py-1 text-xs font-medium text-lavenderMist">
+                      <span>Fase actual:</span>
+                      <strong className="text-white">
+                        {PHASES.find((p) => p.id === state.phase)?.label}
+                      </strong>
+                    </div>
+
+                    <h1 className="font-display text-3xl font-bold leading-tight tracking-wider text-white sm:text-5xl">
+                      NOVA AOMORI AWARDS <span className="text-lavenderMist">2026</span>
+                    </h1>
+
+                    <p className="text-base leading-relaxed text-violet-100/90">
+                      La premiación anual entre amigos del server de Nova Aomori para celebrar nuestras mejores partidas, risas y momentos inolvidables del 2026.
+                    </p>
+
+                    <div className="rounded-xl border border-violet-300/20 bg-obsidian/75 p-4">
+                      <p className="font-jp text-xs tracking-wide text-lavenderMist">
+                        みんなで選ぶ · ¿Cómo funciona la gala?
+                      </p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-violet-100/90">
+                        Elegí una categoría, mirá los clips y votá por tus amigos. Cada quien tiene <strong className="text-white">1 voto por categoría</strong> (sin autovoto) para elegir juntos a los ganadores de la noche.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <button
+                        onClick={() => setActiveTab('votaciones')}
+                        className="rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(168,85,247,0.4)] transition hover:bg-violet-400"
+                      >
+                        Ir a Votar Ahora
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('categorias')}
+                        className="rounded-xl border border-violet-300/30 bg-violet-950/50 px-5 py-2.5 text-sm font-semibold text-lavenderMist transition hover:border-violet-200/60 hover:text-white"
+                      >
+                        Ver Categorías
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Blasones Oficiales</p>
+                      <h2 className="font-display text-2xl font-bold text-white">Nominados</h2>
+                    </div>
+                    <span className="text-xs text-violet-200/70">{PARTICIPANTS.length} nominados</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {PARTICIPANTS.map((p) => (
+                      <div
+                        key={p.id}
+                        className="group flex flex-col items-center justify-center rounded-2xl border border-violet-300/15 bg-[#140829]/70 px-5 py-6 text-center transition hover:border-violet-300/45 hover:bg-[#1d0e38]/85"
+                      >
+                        <div style={{ color: p.accent }}>
+                          <KamonIcon id={p.id} className="w-16 h-16 transition-transform group-hover:scale-105" />
+                        </div>
+                        <h3 className="mt-3.5 font-sans text-lg font-bold tracking-wide text-white">{p.name}</h3>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeTab === 'categorias' && (
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Premiación 2026</p>
+                    <h2 className="font-display text-3xl font-bold text-white">Categorías Disponibles</h2>
+                  </div>
+                  <span className="text-xs text-violet-200/70">
+                    {state.categories.length} {state.categories.length === 1 ? 'categoría' : 'categorías'}
+                  </span>
+                </div>
+
+                {state.categories.length === 0 ? (
+                  <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-4">
+                    <p className="font-display text-xl font-bold text-white">
+                      No hay categorías creadas todavía
+                    </p>
+                    <p className="mx-auto max-w-md text-sm text-violet-200/80">
+                      Entrá al Panel de Administración para crear las categorías de votación, agregar clips y configurar los nominados.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('admin')}
+                      className="rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-400"
+                    >
+                      Ir al Panel de Admin
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {state.categories.map((cat, idx) => {
+                      const clipCount = Array.isArray(cat.clips) ? cat.clips.length : 0;
+                      const totalVotes = Object.keys(state.votesByCategory[cat.id] || {}).length;
+                      return (
+                        <div
+                          key={cat.id}
+                          onClick={() => handleOpenCategoryForVoting(cat.id)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenCategoryForVoting(cat.id);
+                            }
+                          }}
+                          className="group cursor-pointer rounded-2xl border border-violet-300/20 bg-[#140829]/75 p-6 space-y-4 transition hover:border-violet-300/55 hover:bg-[#1d0e38]/85"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist">
+                                  #{idx + 1} · {cat.jp}
+                                </span>
+                                {clipCount > 0 && (
+                                  <span className="rounded-full border border-violet-300/30 bg-violet-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
+                                    ▶ {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
+                                  </span>
+                                )}
+                              </div>
+                              <h3 className="mt-1.5 font-display text-2xl font-bold text-white group-hover:text-lavenderMist transition-colors">
+                                {cat.title}
+                              </h3>
+                            </div>
+                            <span className="rounded-lg bg-violet-500 px-3.5 py-1.5 text-xs font-semibold text-white group-hover:bg-violet-400">
+                              Abrir y Votar →
+                            </span>
+                          </div>
+
+                          <p className="text-sm text-violet-100/85">{cat.description}</p>
+
+                          <div className="flex items-center justify-between border-t border-violet-300/10 pt-3 text-xs text-violet-200/75">
+                            <span>{(cat.nominees || []).length} nominados</span>
+                            <span>{totalVotes} {totalVotes === 1 ? 'voto emitido' : 'votos emitidos'}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {activeTab === 'votaciones' && (
+              <section className="space-y-6">
+                {!activeCategory ? (
+                  <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-4">
+                    <p className="font-display text-xl font-bold text-white">
+                      Aún no hay categorías disponibles para votar
+                    </p>
+                    <p className="mx-auto max-w-md text-sm text-violet-200/80">
+                      Creá una categoría desde el Panel de Administración para abrir la votación y cargar clips.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('admin')}
+                      className="rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-400"
+                    >
+                      Ir al Panel de Admin
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('categorias')}
+                        className="rounded-xl border border-violet-300/25 bg-[#140829]/80 px-3.5 py-2 text-xs font-semibold text-lavenderMist hover:border-violet-300/50 hover:text-white"
+                      >
+                        ← Todas las categorías
+                      </button>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {state.categories.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => handleSelectCategory(cat.id)}
+                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                              activeCategory.id === cat.id
+                                ? 'bg-violet-500 text-white'
+                                : 'border border-violet-300/15 bg-[#140829]/70 text-violet-100 hover:border-violet-300/40'
+                            }`}
+                          >
+                            {cat.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-3xl border border-violet-300/20 bg-[#140829]/80 p-6 sm:p-8 space-y-8">
+                      <div className="border-b border-violet-300/15 pb-5">
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-lavenderMist">
+                          {activeCategory.jp} · 1 Voto por Categoría
+                        </span>
+                        <h2 className="mt-1 font-display text-3xl font-bold text-white">
+                          {activeCategory.title}
+                        </h2>
+                        <p className="mt-1.5 text-sm text-violet-100/85">
+                          {activeCategory.description}
+                        </p>
+                      </div>
+
+                      {Array.isArray(activeCategory.clips) && activeCategory.clips.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-display text-lg font-bold text-white">
+                              Clips de la Categoría ({activeCategory.clips.length})
+                            </h3>
+                            <span className="text-xs text-violet-200/75">
+                              Mirá los clips y elegí el mejor voto abajo
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            {activeCategory.clips.map((clip, cIdx) => (
+                              <ClipPlayerCard
+                                key={clip.id || cIdx}
+                                clip={clip}
+                                onOpenCinema={(targetClip) => setCinemaClip(targetClip)}
+                                onPickNominee={(nomId) => {
+                                  if (!hasAlreadyVoted && nomId !== voterId) {
+                                    setSelectedNominee(nomId);
+                                  }
+                                }}
+                                isNomineeSelected={
+                                  Boolean(clip.nomineeId) && selectedNominee === clip.nomineeId
+                                }
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <form onSubmit={handleCastVote} className="grid gap-6 md:grid-cols-12 pt-2">
+                        <div className="space-y-4 md:col-span-5">
+                          <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-2">
+                              1. ¿Quién sos?
+                            </label>
+                            <select
+                              value={voterId}
+                              onChange={(e) => {
+                                setVoterId(e.target.value);
+                                setSelectedNominee('');
+                                setFeedback(null);
+                              }}
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-violet-300 focus:outline-none"
+                            >
+                              {PARTICIPANTS.map((p) => {
+                                const already = Boolean((state.votesByCategory[activeCategory.id] || {})[p.id] || state.usedTokens[`${activeCategory.id}:${p.id}`]);
+                                return (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name} {already ? '(Ya votó aquí)' : ''}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </div>
+
+                          {hasAlreadyVoted ? (
+                            <div className="rounded-xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-xs text-amber-200">
+                              <strong>Voto bloqueado:</strong> ya emitiste tu voto en esta categoría.
+                            </div>
+                          ) : (
+                            <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/30 p-3.5 text-xs text-emerald-200">
+                              Tenés disponible <strong>1 voto</strong> para esta categoría (sin autovoto).
+                            </div>
+                          )}
+
+                          {feedback && (
+                            <div
+                              className={`rounded-xl border p-3.5 text-xs font-medium ${
+                                feedback.type === 'success'
+                                  ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
+                                  : 'border-rose-400/40 bg-rose-950/40 text-rose-200'
+                              }`}
+                            >
+                              {feedback.text}
+                            </div>
+                          )}
+
+                          <button
+                            type="submit"
+                            disabled={hasAlreadyVoted || state.phase !== 'votacion'}
+                            className="w-full rounded-xl bg-violet-500 px-5 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(168,85,247,0.38)] transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            {hasAlreadyVoted ? 'Voto Ya Emitido' : 'Confirmar Voto'}
+                          </button>
+                        </div>
+
+                        <div className="space-y-3 md:col-span-7">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-violet-100">
+                            2. Elegí el mejor nominado / clip
+                          </p>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {(activeCategory.nominees || []).map((nomId) => {
+                              const nom = PARTICIPANTS.find((p) => p.id === nomId);
+                              if (!nom) return null;
+                              const isSelf = nom.id === voterId;
+                              const isPicked = selectedNominee === nom.id;
+                              const currentCount = (voteCountsByCategory[activeCategory.id] || {})[nom.id] || 0;
+
+                              return (
+                                <button
+                                  type="button"
+                                  key={nom.id}
+                                  disabled={isSelf || hasAlreadyVoted}
+                                  onClick={() => setSelectedNominee(nom.id)}
+                                  className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
+                                    isPicked
+                                      ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
+                                      : isSelf
+                                      ? 'border-violet-900/40 bg-obsidian/45 opacity-45 cursor-not-allowed'
+                                      : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <div style={{ color: nom.accent }}>
+                                      <KamonIcon id={nom.id} className="w-11 h-11" />
+                                    </div>
+                                    <div>
+                                      <p className="font-sans text-base font-bold tracking-wide text-white">{nom.name}</p>
+                                      {isSelf && (
+                                        <p className="text-[11px] text-violet-200/80">Auto-voto deshabilitado</p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <span className="rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
+                                    {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {activeTab === 'ganadores' && (
+              <section className="space-y-6">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Salón de Honor</p>
+                  <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
+                </div>
+
+                {state.categories.length === 0 ? (
+                  <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-3">
+                    <p className="font-display text-xl font-bold text-white">
+                      Todavía no hay categorías para mostrar ganadores
+                    </p>
+                    <p className="text-sm text-violet-200/80">
+                      Creá categorías en el Panel de Administración para comenzar.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {state.categories.map((cat) => {
+                      const counts = voteCountsByCategory[cat.id] || {};
+                      const sorted = [...(cat.nominees || [])]
+                        .map((id) => ({ id, votes: counts[id] || 0 }))
+                        .sort((a, b) => b.votes - a.votes);
+                      const leader = sorted[0];
+                      const winnerObj = PARTICIPANTS.find((p) => p.id === leader?.id);
+                      const isRevealed = Boolean(state.revealedWinners[cat.id]);
+
+                      return (
+                        <div
+                          key={cat.id}
+                          className="rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-6 space-y-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-display text-xl font-bold text-white">{cat.title}</h3>
+                            <button
+                              onClick={() => handleToggleRevealWinner(cat.id)}
+                              className="rounded-lg border border-violet-300/30 bg-violet-950/50 px-3 py-1 text-xs font-semibold text-lavenderMist hover:bg-violet-900/60"
+                            >
+                              {isRevealed ? 'Ocultar' : 'Revelar'}
+                            </button>
+                          </div>
+
+                          {isRevealed && winnerObj ? (
+                            <div className="flex items-center gap-4 rounded-2xl border border-violet-300/35 bg-obsidian/80 p-4">
+                              <div style={{ color: winnerObj.accent }}>
+                                <KamonIcon id={winnerObj.id} className="w-14 h-14" />
+                              </div>
+                              <div>
+                                <p className="text-xs uppercase tracking-wider text-lavenderMist">Ganador</p>
+                                <p className="font-sans text-2xl font-bold tracking-wide text-white">{winnerObj.name}</p>
+                                <p className="text-xs text-violet-200/85">{leader.votes} votos registrados</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-4 text-xs text-violet-200/80">
+                              Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {activeTab === 'admin' && (
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Control de Ceremonia</p>
+                    <h2 className="font-display text-3xl font-bold text-white">Panel de Administración</h2>
+                  </div>
+                  {isAdminUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAdminUnlocked(false)}
+                      className="rounded-lg border border-violet-300/25 bg-violet-950/50 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
+                    >
+                      Bloquear Admin
+                    </button>
+                  )}
+                </div>
+
+                {!isAdminUnlocked ? (
+                  <form
+                    onSubmit={handleUnlockAdmin}
+                    className="max-w-md rounded-2xl border border-violet-300/20 bg-[#140829]/75 p-6 space-y-4"
+                  >
+                    <div>
+                      <h3 className="font-display text-lg font-bold text-white">Acceso Restringido</h3>
+                      <p className="mt-1 text-xs text-violet-200/75">
+                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subir clips y controlar la gala.
+                      </p>
+                    </div>
+                    <input
+                      type="password"
+                      value={adminInput}
+                      onChange={(e) => setAdminInput(e.target.value)}
+                      placeholder="Clave de administrador"
+                      className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                    />
+                    {adminError && (
+                      <p className="text-xs font-medium text-rose-300">{adminError}</p>
+                    )}
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
+                    >
+                      Desbloquear Panel
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-6">
+                    {adminNotice && (
+                      <div
+                        className={`rounded-xl border px-4 py-3 text-xs font-medium ${
+                          adminNotice.type === 'success'
+                            ? 'border-emerald-400/35 bg-emerald-950/35 text-emerald-200'
+                            : 'border-rose-400/35 bg-rose-950/35 text-rose-200'
+                        }`}
+                      >
+                        {adminNotice.text}
+                      </div>
+                    )}
+
+                    <div className="grid gap-6 md:grid-cols-12">
+                      <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4 md:col-span-5">
+                        <h3 className="font-display text-lg font-bold text-white">Fase de la Gala</h3>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {PHASES.map((ph) => (
+                            <button
+                              key={ph.id}
+                              type="button"
+                              onClick={() => handleSetPhase(ph.id)}
+                              className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                                state.phase === ph.id
+                                  ? 'bg-violet-500 text-white'
+                                  : 'border border-violet-300/15 bg-obsidian/70 text-violet-100 hover:border-violet-300/40'
+                              }`}
+                            >
+                              {ph.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="pt-3 border-t border-violet-300/15">
+                          <button
+                            type="button"
+                            onClick={handleResetVotes}
+                            className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
+                          >
+                            Reiniciar Votos y Candados
+                          </button>
+                        </div>
+                      </div>
+
+                      <form
+                        onSubmit={handleAddCategory}
+                        className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4 md:col-span-7"
+                      >
+                        <h3 className="font-display text-lg font-bold text-white">Crear Nueva Categoría</h3>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div className="sm:col-span-2">
+                            <label className="block text-xs font-semibold text-violet-200/85 mb-1">
+                              Nombre de la categoría
+                            </label>
+                            <input
+                              type="text"
+                              value={newCategoryTitle}
+                              onChange={(e) => setNewCategoryTitle(e.target.value)}
+                              placeholder="Ej. Mejores Clips de la Temporada"
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-violet-200/85 mb-1">
+                              Etiqueta / Kanji
+                            </label>
+                            <input
+                              type="text"
+                              value={newCategoryJp}
+                              onChange={(e) => setNewCategoryJp(e.target.value)}
+                              placeholder="特別部門"
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-violet-200/85 mb-1">
+                            Descripción de la categoría
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={newCategoryDescription}
+                            onChange={(e) => setNewCategoryDescription(e.target.value)}
+                            placeholder="Describí qué se evalúa o qué clips entran en esta categoría..."
+                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
+                            Nominados habilitados ({newCategoryNominees.length})
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {PARTICIPANTS.map((p) => {
+                              const active = newCategoryNominees.includes(p.id);
+                              return (
+                                <button
+                                  type="button"
+                                  key={p.id}
+                                  onClick={() => toggleNomineeSelection(newCategoryNominees, setNewCategoryNominees, p.id)}
+                                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                    active
+                                      ? 'bg-violet-500 text-white'
+                                      : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                                  }`}
+                                >
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <ClipEditorSection
+                          clips={newCategoryClips}
+                          onChangeClips={setNewCategoryClips}
+                          heading="Clips de la Nueva Categoría"
+                        />
+
+                        <button
+                          type="submit"
+                          className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
+                        >
+                          Crear Categoría
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-display text-xl font-bold text-white">
+                          Categorías Existentes ({state.categories.length})
+                        </h3>
+                      </div>
+
+                      {state.categories.length === 0 ? (
+                        <p className="text-xs text-violet-200/75">
+                          No hay categorías creadas todavía. Usá el formulario de arriba para crear la primera.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {state.categories.map((cat, idx) => {
+                            const isEditing = editingCategoryId === cat.id;
+                            const clipCount = Array.isArray(cat.clips) ? cat.clips.length : 0;
+
+                            return (
+                              <div
+                                key={cat.id}
+                                className="rounded-2xl border border-violet-300/15 bg-obsidian/75 p-4 space-y-3"
+                              >
+                                {isEditing ? (
+                                  <form onSubmit={handleSaveCategoryEdit} className="space-y-3">
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                      <div className="sm:col-span-2">
+                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                                          Título
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={editTitle}
+                                          onChange={(e) => setEditTitle(e.target.value)}
+                                          className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                                          Etiqueta / Kanji
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={editJp}
+                                          onChange={(e) => setEditJp(e.target.value)}
+                                          className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                                        Descripción
+                                      </label>
+                                      <textarea
+                                        rows={2}
+                                        value={editDescription}
+                                        onChange={(e) => setEditDescription(e.target.value)}
+                                        className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                                        Nominados ({editNominees.length})
+                                      </label>
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {PARTICIPANTS.map((p) => {
+                                          const active = editNominees.includes(p.id);
+                                          return (
+                                            <button
+                                              type="button"
+                                              key={p.id}
+                                              onClick={() => toggleNomineeSelection(editNominees, setEditNominees, p.id)}
+                                              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                                active
+                                                  ? 'bg-violet-500 text-white'
+                                                  : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                                              }`}
+                                            >
+                                              {p.name}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+
+                                    <ClipEditorSection
+                                      clips={editClips}
+                                      onChangeClips={setEditClips}
+                                      heading="Clips de esta Categoría"
+                                    />
+
+                                    <div className="flex flex-wrap gap-2">
+                                      <button
+                                        type="submit"
+                                        className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
+                                      >
+                                        Guardar Cambios
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={cancelEditingCategory}
+                                        className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-4 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
+                                      >
+                                        Cancelar
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="space-y-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-xs font-bold text-lavenderMist">
+                                          #{idx + 1} · {cat.jp}
+                                        </span>
+                                        <span className="rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-[11px] text-violet-200">
+                                          {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
+                                        </span>
+                                      </div>
+                                      <h4 className="font-display text-lg font-bold text-white">{cat.title}</h4>
+                                      <p className="text-xs text-violet-200/80">{cat.description}</p>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditingCategory(cat)}
+                                        className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
+                                      >
+                                        Editar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteCategory(cat.id)}
+                                        className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
+                                      >
+                                        Eliminar
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <footer className="border-t border-violet-300/10 pt-6 pb-2 text-center text-[11px] tracking-[0.2em] uppercase text-violet-200/50">
+              Nova Aomori Server · 7 Kamon · Gala 2026
+            </footer>
+          </main>
+
+          <CinemaClipModal clip={cinemaClip} onClose={() => setCinemaClip(null)} />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
