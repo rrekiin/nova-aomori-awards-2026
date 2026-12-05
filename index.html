@@ -43,10 +43,41 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
+      overflow: hidden;
       background:
-        radial-gradient(circle at 26% 32%, rgba(216, 180, 254, 0.14), transparent 46%),
-        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.12), transparent 42%),
-        linear-gradient(180deg, #211040 0%, #160a2c 55%, #0e061d 100%);
+        radial-gradient(ellipse 68% 45% at 50% -6%, rgba(168, 85, 247, 0.22), transparent 65%),
+        radial-gradient(circle at 18% 28%, rgba(216, 180, 254, 0.12), transparent 45%),
+        radial-gradient(circle at 84% 24%, rgba(56, 189, 248, 0.08), transparent 42%),
+        radial-gradient(ellipse 80% 36% at 50% 104%, rgba(168, 85, 247, 0.16), transparent 70%),
+        linear-gradient(180deg, #1d0e38 0%, #140829 52%, #0a0418 100%);
+    }
+    .aomori-bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(216, 180, 254, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(216, 180, 254, 0.055) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.22) 70%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.22) 70%, transparent 100%);
+    }
+    .aomori-spotlight-left {
+      position: absolute;
+      top: -18%;
+      left: -8%;
+      width: 62vw;
+      height: 115vh;
+      background: conic-gradient(from 132deg at 12% 8%, transparent 0deg, rgba(216, 180, 254, 0.075) 14deg, rgba(168, 85, 247, 0.04) 24deg, transparent 36deg);
+      filter: blur(18px);
+    }
+    .aomori-spotlight-right {
+      position: absolute;
+      top: -18%;
+      right: -8%;
+      width: 62vw;
+      height: 115vh;
+      background: conic-gradient(from 206deg at 88% 8%, transparent 0deg, rgba(192, 132, 252, 0.07) 14deg, rgba(56, 189, 248, 0.035) 24deg, transparent 36deg);
+      filter: blur(18px);
     }
     .vertical-jp {
       writing-mode: vertical-rl;
@@ -68,6 +99,21 @@
         opacity: 0;
       }
     }
+    @keyframes sparkPulse {
+      0%, 100% {
+        opacity: 0.18;
+        transform: scale(0.85);
+      }
+      50% {
+        opacity: 0.7;
+        transform: scale(1.2);
+      }
+    }
+    .gala-spark {
+      animation: sparkPulse ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
     .sakura-petal {
       position: fixed;
       top: -24px;
@@ -85,51 +131,173 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
 
     const STORAGE_KEY = 'nova_aomori_awards_2026_v1';
     const ADMIN_PASSCODE = 'aomori2026';
+    const VIDEO_DB_NAME = 'NovaAomoriDB_v2';
+    const VIDEO_STORE_NAME = 'videoBlobs';
+    const B64_PREFIX = 'nova_aomori_video_b64_';
+    const MAX_B64_BYTES = 18 * 1024 * 1024;
+
+    if (!window.__NAA_LOCAL_VIDEOS__) {
+      window.__NAA_LOCAL_VIDEOS__ = new Map();
+    }
+    const sessionVideoUrls = window.__NAA_LOCAL_VIDEOS__;
+
+    function openVideoDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB no disponible'));
+          return;
+        }
+        const request = indexedDB.open(VIDEO_DB_NAME, 1);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(VIDEO_STORE_NAME)) {
+            db.createObjectStore(VIDEO_STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      try {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'video/mp4';
+        const binary = atob(parts[1]);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mime });
+      } catch {
+        return null;
+      }
+    }
+
+    async function saveLocalVideoBlob(mediaId, fileOrBlob) {
+      const mimeType = fileOrBlob.type || 'video/mp4';
+      const blob = fileOrBlob instanceof Blob ? new Blob([fileOrBlob], { type: mimeType }) : fileOrBlob;
+      const objectUrl = URL.createObjectURL(blob);
+      sessionVideoUrls.set(mediaId, objectUrl);
+
+      if (blob.size <= MAX_B64_BYTES) {
+        try {
+          const dataUrl = await blobToDataUrl(blob);
+          localStorage.setItem(`${B64_PREFIX}${mediaId}`, dataUrl);
+        } catch {
+          // Si supera el cupo de localStorage, queda en IndexedDB y sesión
+        }
+      }
+
+      try {
+        const db = await openVideoDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(VIDEO_STORE_NAME);
+          store.put({ id: mediaId, blob, mimeType, updatedAt: Date.now() });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn('No se pudo guardar en IndexedDB:', err);
+      }
+
+      return objectUrl;
+    }
+
+    async function getLocalVideoUrl(mediaId, { forceRefresh = false } = {}) {
+      if (!mediaId) return null;
+
+      if (!forceRefresh && sessionVideoUrls.has(mediaId)) {
+        return sessionVideoUrls.get(mediaId);
+      }
+
+      try {
+        const db = await openVideoDB();
+        const record = await new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readonly');
+          const store = tx.objectStore(VIDEO_STORE_NAME);
+          const req = store.get(mediaId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+
+        if (record && record.blob) {
+          const freshBlob = new Blob([record.blob], { type: record.blob.type || record.mimeType || 'video/mp4' });
+          const url = URL.createObjectURL(freshBlob);
+          sessionVideoUrls.set(mediaId, url);
+          return url;
+        }
+      } catch {
+        // Fallback a localStorage
+      }
+
+      try {
+        const savedDataUrl = localStorage.getItem(`${B64_PREFIX}${mediaId}`);
+        if (savedDataUrl) {
+          const blob = dataUrlToBlob(savedDataUrl);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            sessionVideoUrls.set(mediaId, url);
+            return url;
+          }
+          sessionVideoUrls.set(mediaId, savedDataUrl);
+          return savedDataUrl;
+        }
+      } catch {
+        // Sin respaldo
+      }
+
+      return null;
+    }
+
+    async function deleteLocalVideoBlob(mediaId) {
+      if (!mediaId) return;
+      sessionVideoUrls.delete(mediaId);
+      try {
+        localStorage.removeItem(`${B64_PREFIX}${mediaId}`);
+      } catch {
+        // Ignorar
+      }
+      try {
+        const db = await openVideoDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          tx.objectStore(VIDEO_STORE_NAME).delete(mediaId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch {
+        // Ignorar
+      }
+    }
 
     const PARTICIPANTS = [
-      { id: 'hsuebi', name: 'Hsuebi', role: 'Estratega & Caos Calculado', accent: '#c4b5fd' },
-      { id: 'tamoshi', name: 'Tamoshi', role: 'Brisa de Sakura & Calma', accent: '#f472b6' },
-      { id: 'rrekiin', name: 'rrekiin', role: 'Depredador de Abismo', accent: '#38bdf8' },
-      { id: 'blaidd', name: 'Blaidd', role: 'Guardián de Medianoche', accent: '#d8b4fe' },
-      { id: 'kkusuma', name: 'Kkusuma', role: 'Espíritu Kitsune', accent: '#fb7185' },
-      { id: 'lukii', name: 'lukii', role: 'Sombra Veloz', accent: '#a5b4fc' },
-      { id: 'zanfa', name: 'Zanfa', role: 'Marea del Norte', accent: '#67e8f9' },
+      { id: 'hsuebi', name: 'Hsuebi', accent: '#c4b5fd' },
+      { id: 'tamoshi', name: 'Tamoshi', accent: '#f472b6' },
+      { id: 'rrekiin', name: 'rrekiin', accent: '#38bdf8' },
+      { id: 'blaidd', name: 'Blaidd', accent: '#d8b4fe' },
+      { id: 'kkusuma', name: 'Kkusuma', accent: '#fb7185' },
+      { id: 'lukii', name: 'Lukii', accent: '#a5b4fc' },
+      { id: 'zanfa', name: 'Zanfa', accent: '#67e8f9' },
     ];
 
-    const INITIAL_CATEGORIES = [
-      {
-        id: 'mas-chistoso',
-        title: 'El más chistoso',
-        jp: '一番面白い',
-        description: 'Quien convierte cualquier partida, llamada o madrugada en un ataque de risa.',
-        nominees: ['hsuebi', 'tamoshi', 'rrekiin', 'blaidd', 'kkusuma', 'lukii', 'zanfa'],
-      },
-      {
-        id: 'mejor-clutch',
-        title: 'Mejor Clutch / Jugada del Año',
-        jp: '神業クラッチ',
-        description: 'La jugada imposible que cambió el rumbo cuando todo parecía perdido.',
-        nominees: ['rrekiin', 'lukii', 'blaidd', 'hsuebi', 'zanfa'],
-      },
-      {
-        id: 'alma-de-la-noche',
-        title: 'Alma de la Noche en Aomori',
-        jp: '青森の夜魂',
-        description: 'Presencia constante, buena vibra y energía que mantiene viva la gala.',
-        nominees: ['tamoshi', 'kkusuma', 'zanfa', 'blaidd', 'hsuebi'],
-      },
-      {
-        id: 'momento-anime',
-        title: 'Momento más Anime',
-        jp: 'アニメ名場面',
-        description: 'Dramatismo puro, frases épicas o giros de guion dignos de opening.',
-        nominees: ['kkusuma', 'lukii', 'rrekiin', 'tamoshi', 'zanfa'],
-      },
-    ];
+    const INITIAL_CATEGORIES = [];
 
     const PHASES = [
       { id: 'previa', label: 'Previa en Aomori' },
@@ -140,26 +308,105 @@
 
     const DEFAULT_STATE = {
       phase: 'votacion',
-      activeCategoryId: 'mas-chistoso',
+      activeCategoryId: '',
       categories: INITIAL_CATEGORIES,
       votesByCategory: {},
       usedTokens: {},
       revealedWinners: {},
     };
 
+    function parseVideoUrl(rawUrl) {
+      const url = (rawUrl || '').trim();
+      if (!url) return null;
+
+      const ytMatch = url.match(
+        /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
+      );
+      if (ytMatch && ytMatch[1]) {
+        return {
+          kind: 'embed',
+          provider: 'YouTube',
+          embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
+          rawUrl: url,
+        };
+      }
+
+      const clipMatch = url.match(/clips\.twitch\.tv\/([A-Za-z0-9_-]+)/i);
+      if (clipMatch && clipMatch[1]) {
+        const parentHost = window.location.hostname || 'localhost';
+        return {
+          kind: 'embed',
+          provider: 'Twitch Clip',
+          embedUrl: `https://clips.twitch.tv/embed?clip=${clipMatch[1]}&parent=${encodeURIComponent(parentHost)}`,
+          rawUrl: url,
+        };
+      }
+
+      const twitchVideoMatch = url.match(/twitch\.tv\/videos\/(\d+)/i);
+      if (twitchVideoMatch && twitchVideoMatch[1]) {
+        const parentHost = window.location.hostname || 'localhost';
+        return {
+          kind: 'embed',
+          provider: 'Twitch VOD',
+          embedUrl: `https://player.twitch.tv/?video=${twitchVideoMatch[1]}&parent=${encodeURIComponent(parentHost)}`,
+          rawUrl: url,
+        };
+      }
+
+      const streamableMatch = url.match(/streamable\.com\/(?:e\/)?([A-Za-z0-9]+)/i);
+      if (streamableMatch && streamableMatch[1]) {
+        return {
+          kind: 'embed',
+          provider: 'Streamable',
+          embedUrl: `https://streamable.com/e/${streamableMatch[1]}`,
+          rawUrl: url,
+        };
+      }
+
+      if (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url)) {
+        return {
+          kind: 'file',
+          provider: 'Video Directo',
+          embedUrl: url,
+          rawUrl: url,
+        };
+      }
+
+      return {
+        kind: 'file',
+        provider: 'Enlace de Video',
+        embedUrl: url,
+        rawUrl: url,
+      };
+    }
+
     function KamonIcon({ id, className = 'w-12 h-12' }) {
       switch (id) {
         case 'hsuebi':
           return (
             <svg viewBox="0 0 100 100" className={className} fill="none">
-              <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2.5" opacity="0.65" />
-              <circle cx="50" cy="50" r="37" stroke="currentColor" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.5" />
+              <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2.2" opacity="0.6" />
+              <path
+                d="M22 34 C30 18, 52 12, 69 20 C84 27, 90 48, 82 66"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                opacity="0.48"
+              />
+              <path
+                d="M78 66 C70 82, 48 88, 31 80 C16 73, 10 52, 18 34"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeDasharray="3 5"
+                opacity="0.45"
+              />
               <text
                 x="50"
-                y="68"
+                y="67"
                 textAnchor="middle"
                 fill="currentColor"
-                fontSize="54"
+                fontSize="52"
                 fontWeight="800"
                 fontFamily="Cinzel, serif"
               >
@@ -175,16 +422,17 @@
                 {[0, 72, 144, 216, 288].map((deg) => (
                   <g key={deg} transform={`rotate(${deg})`}>
                     <path
-                      d="M0 -6 C-12 -18, -18 -34, 0 -40 C18 -34, 12 -18, 0 -6 Z"
+                      d="M0 -6 C-11 -16, -16 -30, -5 -38 C-2 -35, 0 -33, 0 -33 C0 -33, 2 -35, 5 -38 C16 -30, 11 -16, 0 -6 Z"
                       fill="currentColor"
-                      fillOpacity="0.28"
+                      fillOpacity="0.24"
                       stroke="currentColor"
-                      strokeWidth="2.2"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
                     />
-                    <path d="M0 -39 L0 -32" stroke="#160a2c" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M0 -10 C0 -17, 0 -22, 0 -26" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.55" />
                   </g>
                 ))}
-                <circle cx="0" cy="0" r="7" fill="currentColor" />
+                <circle cx="0" cy="0" r="5.5" fill="currentColor" />
               </g>
             </svg>
           );
@@ -192,20 +440,63 @@
           return (
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
-              <path d="M24 54 L8 64 L26 68 Z" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-              <path d="M76 54 L92 64 L74 68 Z" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
               <path
-                d="M50 14 L64 34 L75 52 L66 78 L50 86 L34 78 L25 52 L36 34 Z"
+                d="M44 27 C46 18, 50 12, 55 10 C54 16, 55 22, 57 27"
+                fill="currentColor"
+                fillOpacity="0.24"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M24 53 C15 57, 10 64, 9 72 C16 70, 23 67, 29 64"
+                fill="currentColor"
+                fillOpacity="0.22"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M76 53 C85 57, 90 64, 91 72 C84 70, 77 67, 71 64"
+                fill="currentColor"
+                fillOpacity="0.22"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M23 49 C23 35, 35 26, 50 26 C65 26, 77 35, 77 49 C77 60, 72 68, 65 74 C59 79, 54 81, 50 81 C46 81, 41 79, 35 74 C28 68, 23 60, 23 49 Z"
                 fill="currentColor"
                 fillOpacity="0.18"
                 stroke="currentColor"
-                strokeWidth="2.5"
+                strokeWidth="2.2"
                 strokeLinejoin="round"
               />
-              <path d="M33 46 L44 50 L35 54 Z" fill="currentColor" />
-              <path d="M67 46 L56 50 L65 54 Z" fill="currentColor" />
-              <path d="M38 62 Q50 70 62 62" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M41 64 L44 69 L47 65 L50 70 L53 65 L56 69 L59 64" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              <path d="M36 37 C44 33, 56 33, 64 37" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.45" />
+              <path d="M41 46 C42.5 44.5, 44 44.5, 45 46" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" />
+              <path d="M59 46 C57.5 44.5, 56 44.5, 55 46" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" />
+              <path d="M27 45 C30 43, 34 44, 36 47 C33 49, 29 49, 27 45 Z" fill="currentColor" />
+              <path d="M73 45 C70 43, 66 44, 64 47 C67 49, 71 49, 73 45 Z" fill="currentColor" />
+              <path d="M26 55 C28 57, 28.5 59, 28 61.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.65" />
+              <path d="M74 55 C72 57, 71.5 59, 72 61.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.65" />
+              <path
+                d="M34 60 C40 50, 60 50, 66 60 C62 72, 38 72, 34 60 Z"
+                fill="#160a2c"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path d="M38 56.5 Q39.5 61 41 55 Z" fill="currentColor" />
+              <path d="M43 54.2 Q45 60.5 47 53.5 Z" fill="currentColor" />
+              <path d="M48.4 53.2 Q50 60.5 51.6 53.2 Z" fill="currentColor" />
+              <path d="M53 53.5 Q55 60.5 57 54.2 Z" fill="currentColor" />
+              <path d="M59 55 Q60.5 61 62 56.5 Z" fill="currentColor" />
+              <path d="M42 68 Q43.5 63.5 45 68.5 Z" fill="currentColor" />
+              <path d="M48.5 69 Q50 63.5 51.5 69 Z" fill="currentColor" />
+              <path d="M55 68.5 Q56.5 63.5 58 68 Z" fill="currentColor" />
             </svg>
           );
         case 'blaidd':
@@ -213,16 +504,24 @@
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
               <path
-                d="M28 42 L22 18 L40 32 L50 28 L60 32 L78 18 L72 42 L76 62 L50 84 L24 62 Z"
+                d="M32 33 C28 24, 26 17, 27 13 C33 16, 39 22, 43 28 C47 26, 53 26, 57 28 C61 22, 67 16, 73 13 C74 17, 72 24, 68 33 C74 39, 78 46, 80 54 C76 55, 73 56, 75 61 C71 63, 66 64, 64 68 C61 75, 56 82, 50 84 C44 82, 39 75, 36 68 C34 64, 29 63, 25 61 C27 56, 24 55, 20 54 C22 46, 26 39, 32 33 Z"
                 fill="currentColor"
-                fillOpacity="0.2"
+                fillOpacity="0.18"
                 stroke="currentColor"
-                strokeWidth="2.4"
+                strokeWidth="2.1"
                 strokeLinejoin="round"
               />
-              <path d="M35 48 L44 52" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M65 48 L56 52" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M45 66 L50 72 L55 66" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M31 20 C33 23, 35 26, 37 29" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.6" />
+              <path d="M69 20 C67 23, 65 26, 63 29" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.6" />
+              <path d="M37 39 C43 42, 46 49, 46 61" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+              <path d="M63 39 C57 42, 54 49, 54 61" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+              <path d="M31 46 C35 44, 40 45, 43 49 C39 51, 34 50, 31 46 Z" fill="currentColor" />
+              <path d="M69 46 C65 44, 60 45, 57 49 C61 51, 66 50, 69 46 Z" fill="currentColor" />
+              <path
+                d="M45 63 C47 61, 53 61, 55 63 C54 67, 51.5 69, 50 69 C48.5 69, 46 67, 45 63 Z"
+                fill="currentColor"
+              />
+              <path d="M43 72 C46 75, 49 74, 50 70 C51 74, 54 75, 57 72" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           );
         case 'kkusuma':
@@ -230,24 +529,66 @@
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
               <path
-                d="M24 44 L18 16 L43 34 L57 34 L82 16 L76 44 L50 82 Z"
+                d="M27 42 C22 31, 20 22, 22 17 C29 21, 36 27, 42 33 C47 32, 53 32, 58 33 C64 27, 71 21, 78 17 C80 22, 78 31, 73 42 C77 50, 74 60, 64 68 C58 74, 53 80, 50 81 C47 80, 42 74, 36 68 C26 60, 23 50, 27 42 Z"
                 fill="currentColor"
-                fillOpacity="0.22"
+                fillOpacity="0.2"
                 stroke="currentColor"
-                strokeWidth="2.4"
+                strokeWidth="2.2"
                 strokeLinejoin="round"
               />
-              <path d="M32 48 Q39 44 45 49" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M68 48 Q61 44 55 49" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <circle cx="50" cy="63" r="3" fill="currentColor" />
+              <path d="M32 47 C36 43, 41 44, 44 48" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M68 47 C64 43, 59 44, 56 48" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M31 55 C34 57, 37 58, 40 57" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
+              <path d="M69 55 C66 57, 63 58, 60 57" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
+              <path d="M47 63 C49 65, 51 65, 53 63" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="50" cy="39" r="2.2" fill="currentColor" opacity="0.7" />
             </svg>
           );
         case 'lukii':
           return (
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
-              <path d="M50 12 L58 42 L88 50 L58 58 L50 88 L42 58 L12 50 L42 42 Z" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-              <circle cx="50" cy="50" r="8" fill="#160a2c" stroke="currentColor" strokeWidth="2.2" />
+              <path
+                d="M25 44 C25 28, 36 22, 50 22 C64 22, 75 28, 75 44 C75 46, 73 47, 70 47 H30 C27 47, 25 46, 25 44 Z"
+                fill="currentColor"
+                fillOpacity="0.22"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              <ellipse cx="40" cy="31" rx="2.1" ry="1.2" transform="rotate(-18 40 31)" fill="currentColor" opacity="0.8" />
+              <ellipse cx="50" cy="28.5" rx="2.1" ry="1.2" fill="currentColor" opacity="0.8" />
+              <ellipse cx="60" cy="31" rx="2.1" ry="1.2" transform="rotate(18 60 31)" fill="currentColor" opacity="0.8" />
+              <ellipse cx="45" cy="37" rx="2" ry="1.1" transform="rotate(12 45 37)" fill="currentColor" opacity="0.7" />
+              <ellipse cx="56" cy="37" rx="2" ry="1.1" transform="rotate(-12 56 37)" fill="currentColor" opacity="0.7" />
+              <path
+                d="M23 51 C28 47, 33 54, 39 50 C45 46, 50 54, 56 50 C62 46, 68 54, 77 50"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+              <path
+                d="M25 58 C25 55.5, 27 54.5, 30 54.5 H70 C73 54.5, 75 55.5, 75 58 C75 61.5, 73 63, 70 63 H30 C27 63, 25 61.5, 25 58 Z"
+                fill="currentColor"
+                fillOpacity="0.26"
+                stroke="currentColor"
+                strokeWidth="2.1"
+              />
+              <path
+                d="M35 54.5 Q42 62.5 49 54.5 M55 54.5 Q61.5 61 68 54.5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+              <path
+                d="M27 66.5 H73 C73 73, 65 77, 50 77 C35 77, 27 73, 27 66.5 Z"
+                fill="currentColor"
+                fillOpacity="0.18"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinejoin="round"
+              />
             </svg>
           );
         case 'zanfa':
@@ -256,930 +597,351 @@
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
               <path
-                d="M18 62 C26 34, 52 24, 68 38 C76 45, 74 58, 63 58 C56 58, 53 52, 57 47"
+                d="M46 22 C44 14, 51 10, 60 13 C64 15, 63 20, 56 23"
+                fill="currentColor"
+                fillOpacity="0.25"
                 stroke="currentColor"
-                strokeWidth="3"
+                strokeWidth="2"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
               <path
-                d="M16 72 C32 62, 52 64, 84 72"
+                d="M27 45 C27 29, 37 22, 50 22 C63 22, 73 29, 73 45 C73 59, 67 70, 50 81 C33 70, 27 59, 27 45 Z"
+                fill="currentColor"
+                fillOpacity="0.18"
                 stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
               />
+              <path d="M29 41 C37 45, 44 46, 50 45 C56 46, 63 45, 71 41" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <path d="M50 23 L50 79" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+              <path d="M33 48 C37 50, 42 50, 46 49" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M67 48 C63 50, 58 50, 54 49" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              <circle cx="37" cy="58" r="1.5" fill="currentColor" opacity="0.7" />
+              <circle cx="42" cy="61" r="1.5" fill="currentColor" opacity="0.7" />
+              <circle cx="63" cy="58" r="1.5" fill="currentColor" opacity="0.7" />
+              <circle cx="58" cy="61" r="1.5" fill="currentColor" opacity="0.7" />
+              <path d="M35 72 C43 77, 57 77, 65 72" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" opacity="0.65" />
             </svg>
           );
       }
     }
 
-    function SakuraBlossom({ x, y, scale = 1, rotate = 0, opacity = 0.9 }) {
+    function SakuraBlossom({ x, y, scale = 1, rotate = 0, opacity = 0.94, tone = 'sakura' }) {
+      const palette =
+        tone === 'rose'
+          ? { fill: '#f9a8d4', stroke: '#f472b6', vein: '#db2777', center: '#fdf2f8' }
+          : tone === 'sakura'
+          ? { fill: '#fbcfe8', stroke: '#f472b6', vein: '#e11d48', center: '#fff1f2' }
+          : tone === 'bright'
+          ? { fill: '#fdf2f8', stroke: '#f9a8d4', vein: '#ec4899', center: '#ffffff' }
+          : { fill: '#f5d0fe', stroke: '#e879f9', vein: '#c026d3', center: '#fae8ff' };
+
       return (
         <g transform={`translate(${x}, ${y}) rotate(${rotate}) scale(${scale})`} opacity={opacity}>
           {[0, 72, 144, 216, 288].map((deg) => (
             <g key={deg} transform={`rotate(${deg})`}>
               <path
-                d="M0 -2 C-5.5 -8, -7.5 -16, 0 -19 C7.5 -16, 5.5 -8, 0 -2 Z"
-                fill="#f5d0fe"
-                fillOpacity="0.88"
-                stroke="#e879f9"
-                strokeWidth="1.1"
+                d="M0 -1.8 C-5 -6.5, -7.4 -13.6, -2.6 -18 L0 -15.4 L2.6 -18 C7.4 -13.6, 5 -6.5, 0 -1.8 Z"
+                fill={palette.fill}
+                fillOpacity="0.93"
+                stroke={palette.stroke}
+                strokeOpacity="0.85"
+                strokeWidth="0.95"
                 strokeLinejoin="round"
               />
-              <path d="M0 -18.5 L0 -14.5" stroke="#c084fc" strokeWidth="1" strokeLinecap="round" />
+              <path d="M0 -4 L0 -11.2" stroke={palette.vein} strokeOpacity="0.45" strokeWidth="0.75" strokeLinecap="round" />
             </g>
           ))}
-          <circle cx="0" cy="0" r="2.6" fill="#fae8ff" stroke="#d8b4fe" strokeWidth="1" />
+          {[18, 90, 162, 234, 306].map((deg) => (
+            <line
+              key={`st-${deg}`}
+              x1="0"
+              y1="0"
+              x2={Math.cos((deg * Math.PI) / 180) * 4.3}
+              y2={Math.sin((deg * Math.PI) / 180) * 4.3}
+              stroke={palette.vein}
+              strokeOpacity="0.8"
+              strokeWidth="0.75"
+              strokeLinecap="round"
+            />
+          ))}
+          <circle cx="0" cy="0" r="2.1" fill={palette.center} stroke={palette.stroke} strokeWidth="0.8" />
         </g>
       );
     }
 
-    function SakuraBud({ x, y, rotate = 0, opacity = 0.85 }) {
+    function SakuraBud({ x, y, rotate = 0, scale = 1, opacity = 0.9 }) {
       return (
-        <g transform={`translate(${x}, ${y}) rotate(${rotate})`} opacity={opacity}>
+        <g transform={`translate(${x}, ${y}) rotate(${rotate}) scale(${scale})`} opacity={opacity}>
           <path
-            d="M0 0 C-4 -5, -3 -11, 0 -14 C3 -11, 4 -5, 0 0 Z"
-            fill="#f5d0fe"
-            stroke="#e879f9"
-            strokeWidth="1"
+            d="M0 0 C-3.6 -4.5, -2.8 -10, 0 -12.5 C2.8 -10, 3.6 -4.5, 0 0 Z"
+            fill="#f9a8d4"
+            stroke="#f472b6"
+            strokeWidth="0.9"
           />
-          <circle cx="0" cy="-2" r="1.5" fill="#d8b4fe" />
+          <circle cx="0" cy="-1.6" r="1.4" fill="#be185d" opacity="0.75" />
+        </g>
+      );
+    }
+
+    function SakuraPetal({ x, y, rotate = 0, scale = 1, opacity = 0.85 }) {
+      return (
+        <g transform={`translate(${x}, ${y}) rotate(${rotate}) scale(${scale})`} opacity={opacity}>
+          <path
+            d="M0 0 C-3.2 -3.8, -4.4 -9.5, -1.4 -12.5 L0 -11 L1.4 -12.5 C4.4 -9.5, 3.2 -3.8, 0 0 Z"
+            fill="#fbcfe8"
+            fillOpacity="0.9"
+            stroke="#f472b6"
+            strokeOpacity="0.7"
+            strokeWidth="0.85"
+            strokeLinejoin="round"
+          />
         </g>
       );
     }
 
     function SakuraTreeHero() {
+      const canopyPuffs = [
+        { cx: 268, cy: 62, rx: 56, ry: 34, op: 0.42 },
+        { cx: 325, cy: 76, rx: 58, ry: 36, op: 0.36 },
+        { cx: 205, cy: 84, rx: 54, ry: 34, op: 0.36 },
+        { cx: 145, cy: 122, rx: 60, ry: 38, op: 0.4 },
+        { cx: 235, cy: 118, rx: 66, ry: 40, op: 0.34 },
+        { cx: 345, cy: 118, rx: 62, ry: 38, op: 0.36 },
+        { cx: 422, cy: 108, rx: 54, ry: 36, op: 0.38 },
+        { cx: 106, cy: 170, rx: 46, ry: 38, op: 0.42 },
+        { cx: 168, cy: 166, rx: 56, ry: 34, op: 0.32 },
+        { cx: 92, cy: 208, rx: 30, ry: 32, op: 0.36 },
+        { cx: 448, cy: 162, rx: 48, ry: 32, op: 0.38 },
+        { cx: 478, cy: 266, rx: 38, ry: 30, op: 0.42 },
+      ];
+
+      const backBlossoms = [
+        { x: 242, y: 54, scale: 0.68, rotate: 12, opacity: 0.48, tone: 'rose' },
+        { x: 288, y: 56, scale: 0.74, rotate: -18, opacity: 0.45, tone: 'sakura' },
+        { x: 334, y: 74, scale: 0.7, rotate: 24, opacity: 0.45, tone: 'rose' },
+        { x: 206, y: 78, scale: 0.66, rotate: -10, opacity: 0.44, tone: 'sakura' },
+        { x: 160, y: 104, scale: 0.72, rotate: 16, opacity: 0.46, tone: 'rose' },
+        { x: 124, y: 138, scale: 0.76, rotate: -22, opacity: 0.46, tone: 'sakura' },
+        { x: 256, y: 106, scale: 0.72, rotate: 8, opacity: 0.4, tone: 'rose' },
+        { x: 318, y: 114, scale: 0.68, rotate: -14, opacity: 0.42, tone: 'sakura' },
+        { x: 388, y: 92, scale: 0.72, rotate: 20, opacity: 0.46, tone: 'rose' },
+        { x: 432, y: 104, scale: 0.68, rotate: -16, opacity: 0.45, tone: 'sakura' },
+        { x: 454, y: 148, scale: 0.7, rotate: 12, opacity: 0.45, tone: 'rose' },
+        { x: 102, y: 184, scale: 0.72, rotate: -24, opacity: 0.48, tone: 'rose' },
+        { x: 176, y: 158, scale: 0.66, rotate: 15, opacity: 0.4, tone: 'sakura' },
+        { x: 478, y: 262, scale: 0.66, rotate: -12, opacity: 0.46, tone: 'rose' },
+      ];
+
       const blossoms = [
-        // Corona superior
-        { x: 245, y: 58, scale: 0.72, rotate: 12 },
-        { x: 270, y: 50, scale: 0.56, rotate: -14 },
-        { x: 294, y: 48, scale: 0.66, rotate: -18 },
-        { x: 320, y: 56, scale: 0.54, rotate: 22 },
-        // Nivel superior-medio
-        { x: 185, y: 95, scale: 0.85, rotate: 28 },
-        { x: 212, y: 78, scale: 0.58, rotate: -20 },
-        { x: 235, y: 92, scale: 0.78, rotate: -10 },
-        { x: 258, y: 76, scale: 0.6, rotate: 18 },
-        { x: 282, y: 84, scale: 0.9, rotate: 16 },
-        { x: 308, y: 74, scale: 0.58, rotate: -12 },
-        { x: 334, y: 88, scale: 0.82, rotate: -24 },
-        { x: 358, y: 84, scale: 0.55, rotate: 14 },
-        { x: 382, y: 108, scale: 0.74, rotate: 20 },
-        // Nivel medio
-        { x: 148, y: 138, scale: 0.88, rotate: -15 },
-        { x: 176, y: 118, scale: 0.56, rotate: 24 },
-        { x: 205, y: 128, scale: 0.95, rotate: 8 },
-        { x: 230, y: 114, scale: 0.55, rotate: -16 },
-        { x: 256, y: 122, scale: 0.85, rotate: -22 },
-        { x: 282, y: 112, scale: 0.58, rotate: 10 },
-        { x: 308, y: 125, scale: 0.92, rotate: 14 },
-        { x: 334, y: 116, scale: 0.54, rotate: -25 },
-        { x: 358, y: 136, scale: 0.86, rotate: -12 },
-        { x: 384, y: 132, scale: 0.56, rotate: 19 },
-        { x: 408, y: 152, scale: 0.78, rotate: 25 },
-        // Nivel inferior de la copa
-        { x: 126, y: 182, scale: 0.8, rotate: 18 },
-        { x: 152, y: 164, scale: 0.56, rotate: -12 },
-        { x: 175, y: 168, scale: 0.9, rotate: -8 },
-        { x: 202, y: 154, scale: 0.55, rotate: 20 },
-        { x: 228, y: 162, scale: 0.84, rotate: 22 },
-        { x: 256, y: 150, scale: 0.56, rotate: -18 },
-        { x: 284, y: 158, scale: 0.92, rotate: -14 },
-        { x: 312, y: 152, scale: 0.55, rotate: 16 },
-        { x: 338, y: 166, scale: 0.88, rotate: 10 },
-        { x: 365, y: 164, scale: 0.56, rotate: -22 },
-        { x: 392, y: 184, scale: 0.82, rotate: -20 },
-        { x: 428, y: 204, scale: 0.72, rotate: 15 },
-        { x: 155, y: 214, scale: 0.76, rotate: -26 },
-        { x: 184, y: 196, scale: 0.54, rotate: 14 },
-        { x: 210, y: 202, scale: 0.82, rotate: 12 },
-        { x: 342, y: 196, scale: 0.54, rotate: -15 },
-        { x: 365, y: 215, scale: 0.78, rotate: -10 },
-        { x: 396, y: 222, scale: 0.56, rotate: 22 },
-        // Flores sueltas y detallitos alrededor
-        { x: 96, y: 122, scale: 0.75, rotate: -30, opacity: 0.78 },
-        { x: 114, y: 102, scale: 0.5, rotate: 16, opacity: 0.72 },
-        { x: 82, y: 168, scale: 0.62, rotate: 35, opacity: 0.7 },
-        { x: 108, y: 224, scale: 0.58, rotate: -20, opacity: 0.68 },
-        { x: 452, y: 166, scale: 0.64, rotate: 24, opacity: 0.72 },
-        { x: 466, y: 196, scale: 0.48, rotate: -25, opacity: 0.66 },
-        { x: 438, y: 246, scale: 0.6, rotate: -18, opacity: 0.68 },
+        { x: 234, y: 50, scale: 0.56, rotate: -18, tone: 'sakura' },
+        { x: 252, y: 40, scale: 0.46, rotate: 16, tone: 'bright' },
+        { x: 268, y: 52, scale: 0.62, rotate: 22, tone: 'rose' },
+        { x: 286, y: 44, scale: 0.52, rotate: -12, tone: 'sakura' },
+        { x: 304, y: 58, scale: 0.6, rotate: 14, tone: 'bright' },
+        { x: 322, y: 52, scale: 0.48, rotate: -22, tone: 'rose' },
+        { x: 220, y: 68, scale: 0.54, rotate: 28, tone: 'rose' },
+        { x: 244, y: 74, scale: 0.64, rotate: -8, tone: 'sakura' },
+        { x: 274, y: 76, scale: 0.52, rotate: 18, tone: 'bright' },
+        { x: 298, y: 80, scale: 0.58, rotate: -16, tone: 'rose' },
+        { x: 334, y: 72, scale: 0.56, rotate: 20, tone: 'sakura' },
+        { x: 356, y: 66, scale: 0.44, rotate: -25, tone: 'bright' },
+        { x: 178, y: 84, scale: 0.58, rotate: -22, tone: 'sakura' },
+        { x: 196, y: 96, scale: 0.64, rotate: 12, tone: 'rose' },
+        { x: 214, y: 92, scale: 0.48, rotate: -14, tone: 'bright' },
+        { x: 158, y: 102, scale: 0.54, rotate: 24, tone: 'rose' },
+        { x: 256, y: 104, scale: 0.58, rotate: 30, tone: 'sakura' },
+        { x: 278, y: 114, scale: 0.52, rotate: -20, tone: 'bright' },
+        { x: 296, y: 106, scale: 0.6, rotate: 12, tone: 'rose' },
+        { x: 318, y: 98, scale: 0.54, rotate: -25, tone: 'sakura' },
+        { x: 342, y: 96, scale: 0.64, rotate: 16, tone: 'rose' },
+        { x: 360, y: 110, scale: 0.5, rotate: -14, tone: 'bright' },
+        { x: 382, y: 68, scale: 0.54, rotate: 15, tone: 'sakura' },
+        { x: 400, y: 84, scale: 0.62, rotate: -18, tone: 'rose' },
+        { x: 416, y: 74, scale: 0.48, rotate: 26, tone: 'bright' },
+        { x: 438, y: 82, scale: 0.6, rotate: -10, tone: 'sakura' },
+        { x: 454, y: 94, scale: 0.5, rotate: 20, tone: 'rose' },
+        { x: 424, y: 108, scale: 0.58, rotate: -24, tone: 'bright' },
+        { x: 444, y: 118, scale: 0.52, rotate: 10, tone: 'sakura' },
+        { x: 462, y: 134, scale: 0.58, rotate: 14, tone: 'rose' },
+        { x: 478, y: 148, scale: 0.48, rotate: -16, tone: 'bright' },
+        { x: 446, y: 154, scale: 0.56, rotate: 28, tone: 'sakura' },
+        { x: 468, y: 168, scale: 0.54, rotate: -22, tone: 'rose' },
+        { x: 486, y: 178, scale: 0.44, rotate: 18, tone: 'bright' },
+        { x: 396, y: 128, scale: 0.52, rotate: -12, tone: 'sakura' },
+        { x: 368, y: 140, scale: 0.48, rotate: 20, tone: 'rose' },
+        { x: 138, y: 118, scale: 0.6, rotate: -16, tone: 'rose' },
+        { x: 122, y: 128, scale: 0.52, rotate: 18, tone: 'bright' },
+        { x: 158, y: 132, scale: 0.56, rotate: -24, tone: 'sakura' },
+        { x: 184, y: 142, scale: 0.5, rotate: 22, tone: 'rose' },
+        { x: 142, y: 152, scale: 0.62, rotate: -14, tone: 'sakura' },
+        { x: 116, y: 150, scale: 0.56, rotate: 12, tone: 'rose' },
+        { x: 96, y: 154, scale: 0.54, rotate: -26, tone: 'bright' },
+        { x: 218, y: 142, scale: 0.52, rotate: 14, tone: 'sakura' },
+        { x: 244, y: 154, scale: 0.54, rotate: -18, tone: 'rose' },
+        { x: 284, y: 144, scale: 0.5, rotate: 16, tone: 'bright' },
+        { x: 318, y: 146, scale: 0.56, rotate: 20, tone: 'sakura' },
+        { x: 348, y: 154, scale: 0.46, rotate: -12, tone: 'rose' },
+        { x: 196, y: 174, scale: 0.48, rotate: -20, tone: 'bright' },
+        { x: 166, y: 180, scale: 0.5, rotate: 14, tone: 'sakura' },
+        { x: 82, y: 178, scale: 0.58, rotate: -20, tone: 'sakura' },
+        { x: 102, y: 184, scale: 0.56, rotate: 18, tone: 'rose' },
+        { x: 86, y: 200, scale: 0.6, rotate: 26, tone: 'bright' },
+        { x: 106, y: 204, scale: 0.52, rotate: -14, tone: 'sakura' },
+        { x: 92, y: 220, scale: 0.48, rotate: 10, tone: 'rose' },
+        { x: 110, y: 224, scale: 0.42, rotate: -28, tone: 'bright' },
+        { x: 78, y: 216, scale: 0.4, rotate: 32, tone: 'sakura' },
+        { x: 378, y: 194, scale: 0.44, rotate: -16, tone: 'sakura' },
+        { x: 394, y: 214, scale: 0.46, rotate: 20, tone: 'rose' },
+        { x: 452, y: 248, scale: 0.54, rotate: -14, tone: 'sakura' },
+        { x: 472, y: 240, scale: 0.58, rotate: 18, tone: 'bright' },
+        { x: 490, y: 252, scale: 0.5, rotate: -24, tone: 'rose' },
+        { x: 476, y: 268, scale: 0.56, rotate: 12, tone: 'sakura' },
+        { x: 498, y: 274, scale: 0.52, rotate: -10, tone: 'rose' },
+        { x: 512, y: 282, scale: 0.44, rotate: 22, tone: 'bright' },
+        { x: 492, y: 294, scale: 0.46, rotate: 28, tone: 'sakura' },
+        { x: 154, y: 344, scale: 0.54, rotate: -18, opacity: 0.88, tone: 'sakura' },
+        { x: 236, y: 356, scale: 0.42, rotate: 16, opacity: 0.85, tone: 'rose' },
+        { x: 288, y: 349, scale: 0.46, rotate: -22, opacity: 0.86, tone: 'bright' },
+        { x: 314, y: 363, scale: 0.4, rotate: 24, opacity: 0.8, tone: 'sakura' },
+        { x: 378, y: 360, scale: 0.42, rotate: -12, opacity: 0.84, tone: 'rose' },
+        { x: 452, y: 358, scale: 0.4, rotate: 18, opacity: 0.82, tone: 'sakura' },
       ];
 
       const buds = [
-        { x: 224, y: 66, rotate: -24 },
-        { x: 306, y: 62, rotate: 20 },
-        { x: 162, y: 108, rotate: -35 },
-        { x: 398, y: 124, rotate: 32 },
-        { x: 136, y: 158, rotate: -28 },
-        { x: 418, y: 176, rotate: 28 },
-        { x: 186, y: 222, rotate: -20 },
-        { x: 352, y: 234, rotate: 24 },
+        { x: 204, y: 66, rotate: -28, scale: 0.9 },
+        { x: 294, y: 44, rotate: 18, scale: 0.85 },
+        { x: 366, y: 68, rotate: -20, scale: 0.9 },
+        { x: 470, y: 112, rotate: 32, scale: 0.85 },
+        { x: 146, y: 102, rotate: -34, scale: 0.9 },
+        { x: 446, y: 236, rotate: -18, scale: 0.85 },
+        { x: 506, y: 262, rotate: 26, scale: 0.8 },
+      ];
+
+      const driftingPetals = [
+        { x: 74, y: 92, rotate: 48, scale: 1.0 },
+        { x: 56, y: 118, rotate: 22, scale: 0.92 },
+        { x: 68, y: 144, rotate: -32, scale: 0.88 },
+        { x: 52, y: 172, rotate: 15, scale: 0.95 },
+        { x: 64, y: 204, rotate: 36, scale: 0.86 },
+        { x: 76, y: 242, rotate: -24, scale: 0.8 },
+        { x: 102, y: 256, rotate: 40, scale: 0.76 },
+        { x: 126, y: 268, rotate: -16, scale: 0.72 },
+        { x: 352, y: 244, rotate: 42, scale: 0.82 },
+        { x: 498, y: 320, rotate: -28, scale: 0.78 },
       ];
 
       return (
-        <svg viewBox="0 0 560 420" className="w-full max-w-xl mx-auto drop-shadow-[0_0_40px_rgba(216,180,254,0.2)]">
+        <svg viewBox="0 0 560 420" className="w-full max-w-xl mx-auto drop-shadow-[0_0_42px_rgba(244,114,182,0.22)]">
           <defs>
-            <radialGradient id="sakuraCloudSoft" cx="50%" cy="48%" r="52%">
-              <stop offset="0%" stopColor="#f5d0fe" stopOpacity="0.28" />
-              <stop offset="58%" stopColor="#d8b4fe" stopOpacity="0.14" />
+            <radialGradient id="sakuraBloomAura" cx="48%" cy="44%" r="54%">
+              <stop offset="0%" stopColor="#f9a8d4" stopOpacity="0.28" />
+              <stop offset="48%" stopColor="#f472b6" stopOpacity="0.14" />
+              <stop offset="82%" stopColor="#c084fc" stopOpacity="0.06" />
               <stop offset="100%" stopColor="#160a2c" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="sakuraTrunkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#4c287d" />
-              <stop offset="55%" stopColor="#281247" />
-              <stop offset="100%" stopColor="#140826" />
+            <radialGradient id="sakuraPuffGrad" cx="50%" cy="48%" r="50%">
+              <stop offset="0%" stopColor="#fbcfe8" stopOpacity="0.52" />
+              <stop offset="55%" stopColor="#f9a8d4" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#f472b6" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="sakuraRootMist" cx="50%" cy="50%" r="52%">
+              <stop offset="0%" stopColor="#fbcfe8" stopOpacity="0.22" />
+              <stop offset="70%" stopColor="#e879f9" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#160a2c" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="sakuraBarkGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stopColor="#3c1b5e" />
+              <stop offset="46%" stopColor="#220e3b" />
+              <stop offset="100%" stopColor="#0f051c" />
+            </linearGradient>
+            <linearGradient id="sakuraBarkHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f5d0fe" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#7e22ce" stopOpacity="0.04" />
             </linearGradient>
           </defs>
 
           <path
-            d="M20 356 L150 264 L232 292 L292 218 L350 286 L438 262 L540 356 Z"
-            fill="#120724"
+            d="M20 364 L144 274 L228 302 L292 228 L350 294 L438 270 L540 364 Z"
+            fill="#110622"
+            fillOpacity="0.65"
             stroke="#a78bfa"
-            strokeOpacity="0.22"
-            strokeWidth="1.3"
+            strokeOpacity="0.14"
+            strokeWidth="1.1"
           />
 
-          <path
-            d="M142 206 C112 184, 114 134, 152 114 C160 72, 208 46, 252 54 C282 28, 344 34, 368 68 C412 72, 444 114, 434 156 C458 182, 446 226, 408 238 C362 252, 200 248, 142 206 Z"
-            fill="url(#sakuraCloudSoft)"
-          />
+          <ellipse cx="285" cy="138" rx="225" ry="118" fill="url(#sakuraBloomAura)" />
 
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path
-              d="M326 356 C324 316, 336 278, 326 236 C318 202, 286 184, 254 166 C224 148, 190 144, 152 140"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="15"
+          {canopyPuffs.map((p, idx) => (
+            <ellipse
+              key={`puff-${idx}`}
+              cx={p.cx}
+              cy={p.cy}
+              rx={p.rx}
+              ry={p.ry}
+              fill="url(#sakuraPuffGrad)"
+              opacity={p.op}
             />
-            <path
-              d="M326 356 C324 316, 336 278, 326 236 C318 202, 286 184, 254 166 C224 148, 190 144, 152 140"
-              stroke="#d8b4fe"
-              strokeOpacity="0.28"
-              strokeWidth="1.6"
-            />
-
-            <path
-              d="M318 228 C292 214, 268 194, 248 158 C234 132, 226 102, 236 74"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="9.5"
-            />
-            <path
-              d="M276 182 C272 150, 278 114, 294 78"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="7.5"
-            />
-            <path
-              d="M322 216 C346 190, 366 154, 376 112"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="8"
-            />
-            <path
-              d="M328 242 C358 226, 392 214, 424 206"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="6.5"
-            />
-            <path
-              d="M226 154 C194 168, 162 182, 132 184"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="6"
-            />
-            <path
-              d="M244 134 C216 116, 192 104, 174 96"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="5"
-            />
-            <path
-              d="M332 288 C356 272, 384 264, 412 264"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="5.5"
-            />
-
-            <path
-              d="M322 346 C294 352, 264 356, 232 356 M328 348 C354 353, 380 356, 408 356"
-              stroke="url(#sakuraTrunkGrad)"
-              strokeWidth="7"
-            />
-          </g>
-
-          {buds.map((bd, idx) => (
-            <SakuraBud key={idx} x={bd.x} y={bd.y} rotate={bd.rotate} />
           ))}
 
-          {blossoms.map((b, idx) => (
+          {backBlossoms.map((b, idx) => (
             <SakuraBlossom
-              key={idx}
+              key={`bbl-${idx}`}
               x={b.x}
               y={b.y}
               scale={b.scale}
               rotate={b.rotate}
-              opacity={b.opacity ?? 0.9}
+              opacity={b.opacity}
+              tone={b.tone}
             />
           ))}
 
-          <line x1="20" y1="358" x2="540" y2="358" stroke="#c084fc" strokeOpacity="0.32" strokeWidth="1.3" />
-        </svg>
-      );
-    }
+          <ellipse cx="320" cy="358" rx="164" ry="20" fill="url(#sakuraRootMist)" opacity="0.6" />
 
-    function App() {
-      const [state, setState] = useState(() => {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            return {
-              ...DEFAULT_STATE,
-              ...parsed,
-              categories: INITIAL_CATEGORIES,
-            };
-          }
-        } catch (err) {
-          console.error('Error leyendo estado local:', err);
-        }
-        return DEFAULT_STATE;
-      });
-
-      const [activeTab, setActiveTab] = useState('inicio');
-      const [voterId, setVoterId] = useState('hsuebi');
-      const [selectedNominee, setSelectedNominee] = useState('');
-      const [feedback, setFeedback] = useState(null);
-      const [newCategoryTitle, setNewCategoryTitle] = useState('');
-      const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-      const [adminInput, setAdminInput] = useState('');
-      const [adminError, setAdminError] = useState('');
-
-      useEffect(() => {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          console.error('Error guardando estado local:', err);
-        }
-      }, [state]);
-
-      const activeCategory = useMemo(
-        () => state.categories.find((c) => c.id === state.activeCategoryId) || state.categories[0],
-        [state.categories, state.activeCategoryId]
-      );
-
-      const categoryVotes = state.votesByCategory[activeCategory.id] || {};
-      const tokenKey = `${activeCategory.id}:${voterId}`;
-      const hasAlreadyVoted = Boolean(categoryVotes[voterId] || state.usedTokens[tokenKey]);
-
-      const voteCountsByCategory = useMemo(() => {
-        const result = {};
-        for (const cat of state.categories) {
-          const counts = {};
-          for (const p of PARTICIPANTS) counts[p.id] = 0;
-          const vMap = state.votesByCategory[cat.id] || {};
-          Object.values(vMap).forEach((nomId) => {
-            if (counts[nomId] !== undefined) counts[nomId] += 1;
-          });
-          result[cat.id] = counts;
-        }
-        return result;
-      }, [state.categories, state.votesByCategory]);
-
-      function handleCastVote(e) {
-        e.preventDefault();
-        setFeedback(null);
-
-        if (state.phase !== 'votacion') {
-          setFeedback({ type: 'error', text: 'Las votaciones no están abiertas en esta fase de la gala.' });
-          return;
-        }
-        if (!selectedNominee) {
-          setFeedback({ type: 'error', text: 'Seleccioná a un nominado antes de emitir tu voto.' });
-          return;
-        }
-        if (voterId === selectedNominee) {
-          setFeedback({ type: 'error', text: 'No podés votarte a vos mismo. Elegí a otro participante.' });
-          return;
-        }
-        if (hasAlreadyVoted) {
-          setFeedback({ type: 'error', text: 'Voto bloqueado: ya emitiste tu voto en esta categoría (1 voto por categoría).' });
-          return;
-        }
-
-        setState((prev) => {
-          const prevCatVotes = prev.votesByCategory[activeCategory.id] || {};
-          if (prevCatVotes[voterId] || prev.usedTokens[`${activeCategory.id}:${voterId}`]) {
-            return prev;
-          }
-          return {
-            ...prev,
-            votesByCategory: {
-              ...prev.votesByCategory,
-              [activeCategory.id]: {
-                ...prevCatVotes,
-                [voterId]: selectedNominee,
-              },
-            },
-            usedTokens: {
-              ...prev.usedTokens,
-              [`${activeCategory.id}:${voterId}`]: true,
-            },
-          };
-        });
-
-        const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
-        setSelectedNominee('');
-        setFeedback({
-          type: 'success',
-          text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeCategory.title}".`,
-        });
-      }
-
-      function handleSetPhase(phaseId) {
-        if (!isAdminUnlocked) return;
-        setState((prev) => ({ ...prev, phase: phaseId }));
-      }
-
-      function handleSelectCategory(catId) {
-        setSelectedNominee('');
-        setFeedback(null);
-        setState((prev) => ({ ...prev, activeCategoryId: catId }));
-      }
-
-      function handleAddCategory(e) {
-        e.preventDefault();
-        if (!isAdminUnlocked) return;
-        const trimmed = newCategoryTitle.trim();
-        if (!trimmed) return;
-        const id = `${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`;
-        const created = {
-          id,
-          title: trimmed,
-          jp: '特別部門',
-          description: 'Categoría especial añadida en vivo para la gala Nova Aomori 2026.',
-          nominees: PARTICIPANTS.map((p) => p.id),
-        };
-        setState((prev) => ({
-          ...prev,
-          categories: [...prev.categories, created],
-          activeCategoryId: id,
-        }));
-        setNewCategoryTitle('');
-      }
-
-      function handleToggleRevealWinner(catId) {
-        setState((prev) => ({
-          ...prev,
-          revealedWinners: {
-            ...prev.revealedWinners,
-            [catId]: !prev.revealedWinners[catId],
-          },
-        }));
-      }
-
-      function handleResetVotes() {
-        if (!isAdminUnlocked) return;
-        setSelectedNominee('');
-        setFeedback(null);
-        setState((prev) => ({
-          ...prev,
-          votesByCategory: {},
-          usedTokens: {},
-          revealedWinners: {},
-        }));
-      }
-
-      function handleUnlockAdmin(e) {
-        e.preventDefault();
-        if (adminInput === ADMIN_PASSCODE) {
-          setIsAdminUnlocked(true);
-          setAdminError('');
-          setAdminInput('');
-        } else {
-          setAdminError('Clave incorrecta. Solo el organizador puede acceder al modo Admin.');
-        }
-      }
-
-      const petals = Array.from({ length: 12 }, (_, i) => ({
-        left: `${(i * 8.3) % 100}%`,
-        duration: `${10 + (i % 6) * 2.4}s`,
-        delay: `${(i % 5) * 1.5}s`,
-        size: 10 + (i % 4) * 3,
-      }));
-
-      return (
-        <div className="relative min-h-screen text-violet-50">
-          <div className="aomori-global-bg" aria-hidden="true" />
-
-          {petals.map((p, idx) => (
-            <div
-              key={idx}
-              className="sakura-petal"
-              style={{
-                left: p.left,
-                width: `${p.size}px`,
-                height: `${p.size}px`,
-                animationDuration: p.duration,
-                animationDelay: p.delay,
-              }}
-            >
-              <svg viewBox="0 0 24 24" className="w-full h-full">
-                <path
-                  d="M12 2 C8 7, 4 10, 12 22 C20 10, 16 7, 12 2 Z"
-                  fill="#f5d0fe"
-                  fillOpacity="0.65"
-                />
-              </svg>
-            </div>
-          ))}
-
-          <header className="sticky top-0 z-30 border-b border-violet-300/15 bg-[#160a2c]/85 backdrop-blur-md">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-300/35 bg-violet-950/60 font-jp text-sm font-bold text-lavenderMist">
-                  桜
-                </div>
-                <div>
-                  <p className="font-display text-sm font-bold tracking-[0.22em] text-white">
-                    NOVA AOMORI AWARDS
-                  </p>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-violet-200/65">
-                    Nova Aomori Server · 2026
-                  </p>
-                </div>
-              </div>
-
-              <nav className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: 'inicio', label: 'Inicio' },
-                  { id: 'categorias', label: 'Categorías' },
-                  { id: 'votaciones', label: 'Votaciones' },
-                  { id: 'ganadores', label: 'Ganadores' },
-                  { id: 'admin', label: 'Admin' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold tracking-wide transition ${
-                      activeTab === tab.id
-                        ? 'bg-violet-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.4)]'
-                        : 'border border-violet-300/15 bg-violet-950/35 text-violet-100/85 hover:border-violet-300/40 hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </nav>
-            </div>
-          </header>
-
-          <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 space-y-12">
-            {activeTab === 'inicio' && (
-              <section className="space-y-10">
-                <div className="grid items-center gap-8 rounded-3xl border border-violet-300/20 bg-[#140829]/70 p-6 md:grid-cols-12 md:p-10">
-                  <div className="relative flex items-center justify-center md:col-span-6">
-                    <span className="vertical-jp absolute left-1 top-3 font-jp text-xs tracking-[0.35em] text-violet-200/50 select-none">
-                      ノヴァ青森アワード
-                    </span>
-                    <SakuraTreeHero />
-                    <span className="vertical-jp absolute right-1 bottom-3 font-jp text-xs tracking-[0.35em] text-violet-200/50 select-none">
-                      栄光の夜・二〇二六
-                    </span>
-                  </div>
-
-                  <div className="space-y-5 md:col-span-6">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-violet-950/50 px-3.5 py-1 text-xs font-medium text-lavenderMist">
-                      <span>Fase actual:</span>
-                      <strong className="text-white">
-                        {PHASES.find((p) => p.id === state.phase)?.label}
-                      </strong>
-                    </div>
-
-                    <h1 className="font-display text-3xl font-bold leading-tight tracking-wider text-white sm:text-5xl">
-                      NOVA AOMORI AWARDS <span className="text-lavenderMist">2026</span>
-                    </h1>
-
-                    <p className="text-base leading-relaxed text-violet-100/90">
-                      Donde el norte de Japón, el anime y el gaming se encuentran. Una gala para celebrar lo que vivimos este año.
-                    </p>
-
-                    <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
-                      <div className="rounded-xl border border-violet-300/15 bg-obsidian/70 p-3">
-                        <p className="font-jp text-xs text-lavenderMist">雪と桜の夜</p>
-                        <p className="mt-0.5 text-xs font-semibold text-white">Noche de Sakura</p>
-                      </div>
-                      <div className="rounded-xl border border-violet-300/15 bg-obsidian/70 p-3">
-                        <p className="font-jp text-xs text-lavenderMist">一票の誓い</p>
-                        <p className="mt-0.5 text-xs font-semibold text-white">1 Voto por Categoría</p>
-                      </div>
-                      <div className="rounded-xl border border-violet-300/15 bg-obsidian/70 p-3">
-                        <p className="font-jp text-xs text-lavenderMist">伝説の仲間</p>
-                        <p className="mt-0.5 text-xs font-semibold text-white">7 Emblemas Kamon</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3 pt-2">
-                      <button
-                        onClick={() => setActiveTab('votaciones')}
-                        className="rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(168,85,247,0.4)] transition hover:bg-violet-400"
-                      >
-                        Ir a Votar Ahora
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('categorias')}
-                        className="rounded-xl border border-violet-300/30 bg-violet-950/50 px-5 py-2.5 text-sm font-semibold text-lavenderMist transition hover:border-violet-200/60 hover:text-white"
-                      >
-                        Ver Categorías
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Blasones Oficiales</p>
-                      <h2 className="font-display text-2xl font-bold text-white">Participantes & Kamon</h2>
-                    </div>
-                    <span className="text-xs text-violet-200/70">{PARTICIPANTS.length} integrantes</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {PARTICIPANTS.map((p) => (
-                      <div
-                        key={p.id}
-                        className="group rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-5 transition hover:border-violet-300/45 hover:bg-[#1d0e38]/85"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div style={{ color: p.accent }}>
-                            <KamonIcon id={p.id} className="w-14 h-14 transition-transform group-hover:scale-105" />
-                          </div>
-                          <span className="rounded-md border border-violet-300/15 bg-obsidian/70 px-2 py-0.5 text-[11px] font-mono text-violet-200/75">
-                            KAMON
-                          </span>
-                        </div>
-                        <h3 className="mt-4 font-display text-lg font-bold text-white">{p.name}</h3>
-                        <p className="mt-1 text-xs text-violet-200/80">{p.role}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {activeTab === 'categorias' && (
-              <section className="space-y-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Premiación 2026</p>
-                  <h2 className="font-display text-3xl font-bold text-white">Categorías Oficiales</h2>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {state.categories.map((cat, idx) => (
-                    <div
-                      key={cat.id}
-                      className="rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-6 space-y-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist">
-                            Categoría #{idx + 1} · {cat.jp}
-                          </span>
-                          <h3 className="mt-1 font-display text-xl font-bold text-white">{cat.title}</h3>
-                        </div>
-                        <button
-                          onClick={() => {
-                            handleSelectCategory(cat.id);
-                            setActiveTab('votaciones');
-                          }}
-                          className="rounded-lg bg-violet-500/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-400"
-                        >
-                          Votar aquí
-                        </button>
-                      </div>
-
-                      <p className="text-sm text-violet-100/85">{cat.description}</p>
-
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {cat.nominees.map((nomId) => {
-                          const nom = PARTICIPANTS.find((p) => p.id === nomId);
-                          if (!nom) return null;
-                          return (
-                            <span
-                              key={nomId}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/20 bg-obsidian/70 px-3 py-1 text-xs text-violet-100"
-                            >
-                              <span style={{ color: nom.accent }}>
-                                <KamonIcon id={nom.id} className="w-4 h-4" />
-                              </span>
-                              {nom.name}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {activeTab === 'votaciones' && (
-              <section className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">
-                      Voto Directo · Sin PIN · 1 Voto por Categoría
-                    </p>
-                    <h2 className="font-display text-3xl font-bold text-white">Cabina de Votación</h2>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {state.categories.map((cat) => (
-                      <button
-                        key={cat.id}
-                        onClick={() => handleSelectCategory(cat.id)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          activeCategory.id === cat.id
-                            ? 'bg-violet-500 text-white'
-                            : 'border border-violet-300/15 bg-[#140829]/70 text-violet-100 hover:border-violet-300/40'
-                        }`}
-                      >
-                        {cat.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <form
-                  onSubmit={handleCastVote}
-                  className="grid gap-6 rounded-3xl border border-violet-300/20 bg-[#140829]/75 p-6 md:grid-cols-12 md:p-8"
-                >
-                  <div className="space-y-5 md:col-span-5">
-                    <div className="rounded-2xl border border-violet-300/15 bg-obsidian/75 p-4">
-                      <p className="text-xs uppercase tracking-wider text-lavenderMist">Categoría activa</p>
-                      <h3 className="mt-1 font-display text-xl font-bold text-white">{activeCategory.title}</h3>
-                      <p className="mt-1 text-xs text-violet-200/80">{activeCategory.description}</p>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-2">
-                        1. ¿Quién sos? (Tu identidad de votante)
-                      </label>
-                      <select
-                        value={voterId}
-                        onChange={(e) => {
-                          setVoterId(e.target.value);
-                          setSelectedNominee('');
-                          setFeedback(null);
-                        }}
-                        className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-violet-300 focus:outline-none"
-                      >
-                        {PARTICIPANTS.map((p) => {
-                          const already = Boolean((state.votesByCategory[activeCategory.id] || {})[p.id] || state.usedTokens[`${activeCategory.id}:${p.id}`]);
-                          return (
-                            <option key={p.id} value={p.id}>
-                              {p.name} {already ? '(Ya votó en esta categoría)' : ''}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-
-                    {hasAlreadyVoted ? (
-                      <div className="rounded-xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-xs text-amber-200">
-                        <strong>Voto bloqueado:</strong> ya registraste tu voto en <em>"{activeCategory.title}"</em>. No se permiten votos dobles en la misma categoría.
-                      </div>
-                    ) : (
-                      <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/30 p-3.5 text-xs text-emerald-200">
-                        Tenés disponible <strong>1 voto</strong> para esta categoría (no podés votarte a vos mismo).
-                      </div>
-                    )}
-
-                    {feedback && (
-                      <div
-                        className={`rounded-xl border p-3.5 text-xs font-medium ${
-                          feedback.type === 'success'
-                            ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
-                            : 'border-rose-400/40 bg-rose-950/40 text-rose-200'
-                        }`}
-                      >
-                        {feedback.text}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={hasAlreadyVoted || state.phase !== 'votacion'}
-                      className="w-full rounded-xl bg-violet-500 px-5 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(168,85,247,0.38)] transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      {hasAlreadyVoted ? 'Voto Ya Emitido' : 'Confirmar Voto Directo'}
-                    </button>
-                  </div>
-
-                  <div className="space-y-3 md:col-span-7">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-violet-100">
-                      2. Elegí a tu nominado
-                    </p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {activeCategory.nominees.map((nomId) => {
-                        const nom = PARTICIPANTS.find((p) => p.id === nomId);
-                        if (!nom) return null;
-                        const isSelf = nom.id === voterId;
-                        const isPicked = selectedNominee === nom.id;
-                        const currentCount = (voteCountsByCategory[activeCategory.id] || {})[nom.id] || 0;
-
-                        return (
-                          <button
-                            type="button"
-                            key={nom.id}
-                            disabled={isSelf || hasAlreadyVoted}
-                            onClick={() => setSelectedNominee(nom.id)}
-                            className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
-                              isPicked
-                                ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
-                                : isSelf
-                                ? 'border-violet-900/40 bg-obsidian/45 opacity-45 cursor-not-allowed'
-                                : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div style={{ color: nom.accent }}>
-                                <KamonIcon id={nom.id} className="w-11 h-11" />
-                              </div>
-                              <div>
-                                <p className="font-display text-base font-bold text-white">{nom.name}</p>
-                                <p className="text-[11px] text-violet-200/80">
-                                  {isSelf ? 'Auto-voto deshabilitado' : nom.role}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
-                              {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </form>
-              </section>
-            )}
-
-            {activeTab === 'ganadores' && (
-              <section className="space-y-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Salón de Honor</p>
-                  <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {state.categories.map((cat) => {
-                    const counts = voteCountsByCategory[cat.id] || {};
-                    const sorted = [...cat.nominees]
-                      .map((id) => ({ id, votes: counts[id] || 0 }))
-                      .sort((a, b) => b.votes - a.votes);
-                    const leader = sorted[0];
-                    const winnerObj = PARTICIPANTS.find((p) => p.id === leader?.id);
-                    const isRevealed = Boolean(state.revealedWinners[cat.id]);
-
-                    return (
-                      <div
-                        key={cat.id}
-                        className="rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-6 space-y-4"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display text-xl font-bold text-white">{cat.title}</h3>
-                          <button
-                            onClick={() => handleToggleRevealWinner(cat.id)}
-                            className="rounded-lg border border-violet-300/30 bg-violet-950/50 px-3 py-1 text-xs font-semibold text-lavenderMist hover:bg-violet-900/60"
-                          >
-                            {isRevealed ? 'Ocultar' : 'Revelar'}
-                          </button>
-                        </div>
-
-                        {isRevealed && winnerObj ? (
-                          <div className="flex items-center gap-4 rounded-2xl border border-violet-300/35 bg-obsidian/80 p-4">
-                            <div style={{ color: winnerObj.accent }}>
-                              <KamonIcon id={winnerObj.id} className="w-14 h-14" />
-                            </div>
-                            <div>
-                              <p className="text-xs uppercase tracking-wider text-lavenderMist">Ganador</p>
-                              <p className="font-display text-2xl font-bold text-white">{winnerObj.name}</p>
-                              <p className="text-xs text-violet-200/85">{leader.votes} votos registrados</p>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-4 text-xs text-violet-200/80">
-                            Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {activeTab === 'admin' && (
-              <section className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Control de Ceremonia</p>
-                    <h2 className="font-display text-3xl font-bold text-white">Panel de Administración</h2>
-                  </div>
-                  {isAdminUnlocked && (
-                    <button
-                      type="button"
-                      onClick={() => setIsAdminUnlocked(false)}
-                      className="rounded-lg border border-violet-300/25 bg-violet-950/50 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
-                    >
-                      Bloquear Admin
-                    </button>
-                  )}
-                </div>
-
-                {!isAdminUnlocked ? (
-                  <form
-                    onSubmit={handleUnlockAdmin}
-                    className="max-w-md rounded-2xl border border-violet-300/20 bg-[#140829]/75 p-6 space-y-4"
-                  >
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-white">Acceso Restringido</h3>
-                      <p className="mt-1 text-xs text-violet-200/75">
-                        Ingresá la clave de organizador para cambiar fases, reiniciar votos o agregar categorías.
-                      </p>
-                    </div>
-                    <input
-                      type="password"
-                      value={adminInput}
-                      onChange={(e) => setAdminInput(e.target.value)}
-                      placeholder="Clave de administrador"
-                      className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
-                    />
-                    {adminError && (
-                      <p className="text-xs font-medium text-rose-300">{adminError}</p>
-                    )}
-                    <button
-                      type="submit"
-                      className="rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
-                    >
-                      Desbloquear Panel
-                    </button>
-                  </form>
-                ) : (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-6 space-y-4">
-                      <h3 className="font-display text-lg font-bold text-white">Fase de la Gala</h3>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {PHASES.map((ph) => (
-                          <button
-                            key={ph.id}
-                            onClick={() => handleSetPhase(ph.id)}
-                            className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
-                              state.phase === ph.id
-                                ? 'bg-violet-500 text-white'
-                                : 'border border-violet-300/15 bg-obsidian/70 text-violet-100 hover:border-violet-300/40'
-                            }`}
-                          >
-                            {ph.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="pt-2 border-t border-violet-300/15">
-                        <button
-                          onClick={handleResetVotes}
-                          className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
-                        >
-                          Reiniciar Votos y Candados de Prueba
-                        </button>
-                      </div>
-                    </div>
-
-                    <form onSubmit={handleAddCategory} className="rounded-2xl border border-violet-300/15 bg-[#140829]/70 p-6 space-y-4">
-                      <h3 className="font-display text-lg font-bold text-white">Nueva Categoría</h3>
-                      <input
-                        type="text"
-                        value={newCategoryTitle}
-                        onChange={(e) => setNewCategoryTitle(e.target.value)}
-                        placeholder="Ej. Clip más cursed de la madrugada"
-                        className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
-                      >
-                        Agregar Categoría
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </section>
-            )}
-
-            <footer className="border-t border-violet-300/10 pt-6 pb-2 text-center text-[11px] tracking-[0.2em] uppercase text-violet-200/50">
-              Nova Aomori Server · 7 Kamon · Gala 2026
-            </footer>
-          </main>
-        </div>
-      );
-    }
-
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
-  </script>
-</body>
-</html>
+          <g strokeLinejoin="round" strokeLinecap="round">
+            <path
+              d="
+                M400 342
+                C378 352, 342 356, 304 358
+                C266 360, 232 354, 194 354
+                C174 354, 158 351, 146 346
+                C162 355, 182 358, 206 359
+                C238 361, 266 366, 294 363
+                C328 360, 362 356, 386 351
+                C368 364, 342 370, 316 373
+                C348 372, 378 366, 400 352
+                C412 343, 424 340, 434 348
+                C444 356, 452 365, 444 373
+                C456 368, 468 358, 486 356
+                C466 353, 454 342, 438 336
+                C428 331, 422 316, 424 298
+                C438 294, 456 289, 476 287
+                C492 285, 506 284, 518 281
+                C502 281, 484 281, 466 281
+                C474 268, 480 256, 486 244
+                C474 256, 464 268, 454 278
+                C442 280, 430 282, 424 282
+                C425 264, 423 244, 412 222
+                C402 202, 392 186, 372 178
+                C388 158, 404 134, 424 114
+                C438 100, 450 92, 462 84
+                C446 90, 430 100, 414 114
+                C396 130, 380 152, 364 174
+                C348 172, 330 172, 310 170
+                C292 162, 276 146, 264 124
+                C268 108, 272 96, 266 86
+                C256 72, 242 66, 238 56
+                C246 48, 262 48, 278 48
+                C260 44, 242 44, 230 54
+                C228 66, 242 74, 254 88
+                C259 96, 256 108, 252 120
+                C234 110, 212 102, 190 96
+                C212 106, 234 116, 252 128
+                C264 148, 278 164, 294 174
+                C272 178, 248 184, 224 178
+                C196 171, 166 154, 134 148
+                C116 145, 102 148, 90 152
+                C106 151, 124 152, 144 157
+                C174 165, 200 182, 228 188
+                C248 192, 2
