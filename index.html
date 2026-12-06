@@ -303,6 +303,7 @@
     const DEFAULT_STATE = {
       phase: 'votacion',
       activeCategoryId: '',
+      activeSubcategoryId: '',
       categories: INITIAL_CATEGORIES,
       votesByCategory: {},
       usedTokens: {},
@@ -318,6 +319,75 @@
       { left: '74%', drift: '-18px', spin: '220deg', dur: '1.4s', delay: '0.12s', size: 11 },
       { left: '88%', drift: '16px', spin: '-210deg', dur: '1.48s', delay: '0.22s', size: 10 },
     ];
+
+    function sanitizeClipsList(rawClips) {
+      if (!Array.isArray(rawClips)) return [];
+      return rawClips.map((clip) => {
+        const isLocal = clip?.sourceType === 'upload' && Boolean(clip?.mediaId) && (!clip?.url || clip.url.startsWith('blob:'));
+        return {
+          ...clip,
+          url: isLocal ? '' : (clip?.url || ''),
+        };
+      });
+    }
+
+    function sanitizeSubcategory(rawSub, fallbackNominees) {
+      return {
+        id: rawSub?.id || `sub-${Math.random().toString(36).slice(2, 8)}`,
+        title: rawSub?.title || 'Subcategoría',
+        jp: rawSub?.jp || '小部門',
+        description: rawSub?.description || 'Subcategoría oficial de la gala Nova Aomori 2026.',
+        nominees: Array.isArray(rawSub?.nominees) && rawSub.nominees.length >= 2
+          ? rawSub.nominees
+          : fallbackNominees,
+        clips: sanitizeClipsList(rawSub?.clips),
+      };
+    }
+
+    function buildVotingTargets(categories) {
+      const targets = [];
+      for (const cat of categories || []) {
+        const subs = Array.isArray(cat.subcategories) ? cat.subcategories : [];
+        if (subs.length > 0) {
+          for (const sub of subs) {
+            targets.push({
+              key: `${cat.id}::${sub.id}`,
+              categoryId: cat.id,
+              subcategoryId: sub.id,
+              categoryTitle: cat.title,
+              categoryJp: cat.jp || '特別部門',
+              title: sub.title,
+              jp: sub.jp || '小部門',
+              fullLabel: `${cat.title} · ${sub.title}`,
+              description: sub.description || cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
+              nominees: Array.isArray(sub.nominees) && sub.nominees.length >= 2
+                ? sub.nominees
+                : (cat.nominees || PARTICIPANTS.map((p) => p.id)),
+              clips: Array.isArray(sub.clips) ? sub.clips : [],
+              isSubcategory: true,
+            });
+          }
+        } else {
+          targets.push({
+            key: cat.id,
+            categoryId: cat.id,
+            subcategoryId: '',
+            categoryTitle: cat.title,
+            categoryJp: cat.jp || '特別部門',
+            title: cat.title,
+            jp: cat.jp || '特別部門',
+            fullLabel: cat.title,
+            description: cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
+            nominees: Array.isArray(cat.nominees) && cat.nominees.length >= 2
+              ? cat.nominees
+              : PARTICIPANTS.map((p) => p.id),
+            clips: Array.isArray(cat.clips) ? cat.clips : [],
+            isSubcategory: false,
+          });
+        }
+      }
+      return targets;
+    }
 
     function useAnimatedVotes(target, triggerKey = 0) {
       const [val, setVal] = useState(target);
@@ -348,7 +418,7 @@
       return val;
     }
 
-    function WinnerGalaCard({ cat, winnerObj, votes, totalVotes, isRevealed, onToggleReveal, revealSeq }) {
+    function WinnerGalaCard({ targetItem, winnerObj, votes, totalVotes, isRevealed, onToggleReveal, revealSeq }) {
       const shownVotes = useAnimatedVotes(isRevealed ? votes : 0, revealSeq);
       const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
       const shownPct = useAnimatedVotes(isRevealed ? pct : 0, revealSeq);
@@ -358,15 +428,19 @@
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em]">
-                <span className="font-jp text-xs text-sakuraSoft/90">{cat.jp || '特別部門'}</span>
+                <span className="font-jp text-xs text-sakuraSoft/90">{targetItem.jp || '特別部門'}</span>
                 <span className="text-violet-400/60">•</span>
-                <span className="text-lavenderMist/85">GALARDÓN DE LA NOCHE</span>
+                <span className="text-lavenderMist/85">
+                  {targetItem.isSubcategory
+                    ? `SUBCATEGORÍA · ${targetItem.categoryTitle}`
+                    : 'GALARDÓN DE LA NOCHE'}
+                </span>
               </div>
               <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-white">
-                {cat.title}
+                {targetItem.title}
               </h3>
               <p className="text-xs sm:text-sm text-violet-200/75">
-                {cat.description || 'Momento destacado votado por la comunidad de Nova Aomori.'}
+                {targetItem.description || 'Momento destacado votado por la comunidad de Nova Aomori.'}
               </p>
             </div>
 
@@ -447,7 +521,7 @@
                     </p>
 
                     <p className="winner-rise-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300/60 pt-0.5">
-                      CATEGORÍA: <span className="text-violet-100/80">{cat.title}</span>
+                      CATEGORÍA: <span className="text-violet-100/80">{targetItem.fullLabel}</span>
                     </p>
                   </div>
                 </div>
@@ -488,31 +562,37 @@
     function sanitizeSharedState(raw) {
       if (!raw || typeof raw !== 'object') return null;
       const cats = Array.isArray(raw.categories)
-        ? raw.categories.map((c) => ({
-            ...c,
-            nominees: Array.isArray(c.nominees) && c.nominees.length >= 2
+        ? raw.categories.map((c) => {
+            const nominees = Array.isArray(c.nominees) && c.nominees.length >= 2
               ? c.nominees
-              : PARTICIPANTS.map((p) => p.id),
-            clips: Array.isArray(c.clips)
-              ? c.clips.map((clip) => {
-                  const isLocal = clip?.sourceType === 'upload' && Boolean(clip?.mediaId) && (!clip?.url || clip.url.startsWith('blob:'));
-                  return {
-                    ...clip,
-                    url: isLocal ? '' : (clip?.url || ''),
-                  };
-                })
-              : [],
-          }))
+              : PARTICIPANTS.map((p) => p.id);
+            const subcategories = Array.isArray(c.subcategories)
+              ? c.subcategories.map((sub) => sanitizeSubcategory(sub, nominees))
+              : [];
+            return {
+              ...c,
+              nominees,
+              clips: sanitizeClipsList(c.clips),
+              subcategories,
+            };
+          })
         : [];
 
       const validPhase = PHASES.some((p) => p.id === raw.phase) ? raw.phase : 'votacion';
-      const activeId = raw.activeCategoryId && cats.some((c) => c.id === raw.activeCategoryId)
-        ? raw.activeCategoryId
-        : (cats[0] ? cats[0].id : '');
+      const activeCat = (raw.activeCategoryId && cats.find((c) => c.id === raw.activeCategoryId))
+        || cats[0]
+        || null;
+      const activeId = activeCat ? activeCat.id : '';
+      const activeSubId = activeCat && Array.isArray(activeCat.subcategories) && activeCat.subcategories.length > 0
+        ? (raw.activeSubcategoryId && activeCat.subcategories.some((s) => s.id === raw.activeSubcategoryId)
+          ? raw.activeSubcategoryId
+          : activeCat.subcategories[0].id)
+        : '';
 
       return {
         phase: validPhase,
         activeCategoryId: activeId,
+        activeSubcategoryId: activeSubId,
         categories: cats,
         votesByCategory: raw.votesByCategory && typeof raw.votesByCategory === 'object' ? raw.votesByCategory : {},
         usedTokens: raw.usedTokens && typeof raw.usedTokens === 'object' ? raw.usedTokens : {},
@@ -521,20 +601,29 @@
       };
     }
 
+    function serializeClip(clip) {
+      return {
+        id: clip.id,
+        sourceType: clip.url && !clip.url.startsWith('blob:') ? 'link' : (clip.sourceType || 'link'),
+        mediaId: clip.url && !clip.url.startsWith('blob:') ? '' : (clip.mediaId || ''),
+        mimeType: clip.mimeType || 'video/mp4',
+        url: clip.url && !clip.url.startsWith('blob:') ? clip.url : '',
+        nomineeId: clip.nomineeId || '',
+        note: clip.note || '',
+      };
+    }
+
     function buildFirebasePayload(stateObj) {
       return {
         phase: stateObj.phase,
         activeCategoryId: stateObj.activeCategoryId,
+        activeSubcategoryId: stateObj.activeSubcategoryId || '',
         categories: (stateObj.categories || []).map((cat) => ({
           ...cat,
-          clips: (cat.clips || []).map((clip) => ({
-            id: clip.id,
-            sourceType: clip.url && !clip.url.startsWith('blob:') ? 'link' : (clip.sourceType || 'link'),
-            mediaId: clip.url && !clip.url.startsWith('blob:') ? '' : (clip.mediaId || ''),
-            mimeType: clip.mimeType || 'video/mp4',
-            url: clip.url && !clip.url.startsWith('blob:') ? clip.url : '',
-            nomineeId: clip.nomineeId || '',
-            note: clip.note || '',
+          clips: (cat.clips || []).map(serializeClip),
+          subcategories: (cat.subcategories || []).map((sub) => ({
+            ...sub,
+            clips: (sub.clips || []).map(serializeClip),
           })),
         })),
         votesByCategory: stateObj.votesByCategory || {},
@@ -1608,7 +1697,7 @@
       );
     }
 
-    function ClipEditorSection({ clips, onChangeClips, heading = 'Clips de la Categoría' }) {
+    function ClipEditorSection({ clips, onChangeClips, heading = 'Clips' }) {
       const [inputMode, setInputMode] = useState('upload');
       const [cloudVideoUrl, setCloudVideoUrl] = useState('');
       const [uploadedMimeType, setUploadedMimeType] = useState('');
@@ -1966,6 +2055,246 @@
       );
     }
 
+    function SubcategoryManager({ parentId, parentTitle, defaultNominees, subcategories, onChangeSubcategories }) {
+      const [subTitle, setSubTitle] = useState('');
+      const [subJp, setSubJp] = useState('小部門');
+      const [subDescription, setSubDescription] = useState('');
+      const [subNominees, setSubNominees] = useState(() =>
+        defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id)
+      );
+      const [subClips, setSubClips] = useState([]);
+      const [editingSubId, setEditingSubId] = useState(null);
+      const [subError, setSubError] = useState('');
+
+      function toggleSubNominee(id) {
+        if (subNominees.includes(id)) {
+          if (subNominees.length <= 2) return;
+          setSubNominees(subNominees.filter((item) => item !== id));
+        } else {
+          setSubNominees([...subNominees, id]);
+        }
+      }
+
+      function resetSubForm() {
+        setSubTitle('');
+        setSubJp('小部門');
+        setSubDescription('');
+        setSubNominees(defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id));
+        setSubClips([]);
+        setEditingSubId(null);
+        setSubError('');
+      }
+
+      function handleSaveSubcategory(e) {
+        e.preventDefault();
+        setSubError('');
+        const trimmed = subTitle.trim();
+        if (!trimmed) {
+          setSubError('Escribí un nombre para la subcategoría.');
+          return;
+        }
+
+        if (editingSubId) {
+          onChangeSubcategories(
+            subcategories.map((sub) =>
+              sub.id === editingSubId
+                ? {
+                    ...sub,
+                    title: trimmed,
+                    jp: (subJp || '小部門').trim(),
+                    description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
+                    nominees: subNominees.length >= 2 ? subNominees : sub.nominees,
+                    clips: subClips,
+                  }
+                : sub
+            )
+          );
+        } else {
+          const created = {
+            id: `sub-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`,
+            title: trimmed,
+            jp: (subJp || '小部門').trim(),
+            description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
+            nominees: subNominees.length >= 2 ? subNominees : PARTICIPANTS.map((p) => p.id),
+            clips: subClips,
+          };
+          onChangeSubcategories([...subcategories, created]);
+        }
+        resetSubForm();
+      }
+
+      function handleStartEditSub(sub) {
+        setEditingSubId(sub.id);
+        setSubTitle(sub.title);
+        setSubJp(sub.jp || '小部門');
+        setSubDescription(sub.description || '');
+        setSubNominees(sub.nominees && sub.nominees.length >= 2 ? sub.nominees : PARTICIPANTS.map((p) => p.id));
+        setSubClips(Array.isArray(sub.clips) ? sub.clips : []);
+        setSubError('');
+      }
+
+      function handleDeleteSub(subId) {
+        onChangeSubcategories(subcategories.filter((s) => s.id !== subId));
+        if (editingSubId === subId) resetSubForm();
+      }
+
+      return (
+        <div className="rounded-2xl border border-fuchsia-300/25 bg-[#190b33]/80 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-sakuraSoft">
+                Subcategorías de "{parentTitle}" ({subcategories.length})
+              </p>
+              <p className="text-[11px] text-violet-200/75">
+                Cada subcategoría tiene su propia votación, nominados y clips dentro de esta categoría.
+              </p>
+            </div>
+          </div>
+
+          {subcategories.length > 0 && (
+            <div className="space-y-2">
+              {subcategories.map((sub, idx) => (
+                <div
+                  key={sub.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/15 bg-obsidian/80 px-3.5 py-2.5 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-lavenderMist">
+                        {parentId ? `Sub #${idx + 1}` : `#${idx + 1}`} · {sub.jp}
+                      </span>
+                      <span className="rounded-full border border-violet-300/20 bg-violet-950/70 px-2 py-0.5 text-[10px] text-violet-200">
+                        {(sub.clips || []).length} {(sub.clips || []).length === 1 ? 'clip' : 'clips'}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-white">{sub.title}</p>
+                    {sub.description && (
+                      <p className="text-[11px] text-violet-200/70 truncate">{sub.description}</p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditSub(sub)}
+                      className="rounded-lg border border-violet-300/25 bg-violet-950/70 px-2.5 py-1 text-[11px] font-semibold text-lavenderMist hover:text-white"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSub(sub.id)}
+                      className="rounded-lg border border-rose-400/30 bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="rounded-xl border border-violet-300/15 bg-obsidian/65 p-3.5 space-y-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-lavenderMist">
+              {editingSubId ? 'Editando Subcategoría' : '+ Nueva Subcategoría'}
+            </p>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
+                  Nombre de la subcategoría
+                </label>
+                <input
+                  type="text"
+                  value={subTitle}
+                  onChange={(e) => setSubTitle(e.target.value)}
+                  placeholder="Ej. Mejor Fail / Mejor Jugada / Mejor Frase"
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
+                  Etiqueta / Kanji
+                </label>
+                <input
+                  type="text"
+                  value={subJp}
+                  onChange={(e) => setSubJp(e.target.value)}
+                  placeholder="小部門"
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
+                Descripción
+              </label>
+              <input
+                type="text"
+                value={subDescription}
+                onChange={(e) => setSubDescription(e.target.value)}
+                placeholder="Breve descripción de esta subcategoría..."
+                className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
+                Nominados en esta subcategoría ({subNominees.length})
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {PARTICIPANTS.map((p) => {
+                  const active = subNominees.includes(p.id);
+                  return (
+                    <button
+                      type="button"
+                      key={p.id}
+                      onClick={() => toggleSubNominee(p.id)}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-violet-500 text-white'
+                          : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                      }`}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <ClipEditorSection
+              clips={subClips}
+              onChangeClips={setSubClips}
+              heading="Clips de la Subcategoría"
+            />
+
+            {subError && <p className="text-xs font-medium text-rose-300">{subError}</p>}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleSaveSubcategory}
+                className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
+              >
+                {editingSubId ? 'Guardar Subcategoría' : '+ Añadir Subcategoría'}
+              </button>
+              {editingSubId && (
+                <button
+                  type="button"
+                  onClick={resetSubForm}
+                  className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-3 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     function App() {
       const [state, setState] = useState(() => {
         try {
@@ -2080,6 +2409,11 @@
           for (const clip of cat.clips || []) {
             if (clip?.mediaId) mediaIds.push(clip.mediaId);
           }
+          for (const sub of cat.subcategories || []) {
+            for (const clip of sub.clips || []) {
+              if (clip?.mediaId) mediaIds.push(clip.mediaId);
+            }
+          }
         }
         mediaIds.forEach((id) => {
           getLocalVideoUrl(id);
@@ -2098,6 +2432,7 @@
       const [newCategoryDescription, setNewCategoryDescription] = useState('');
       const [newCategoryNominees, setNewCategoryNominees] = useState(() => PARTICIPANTS.map((p) => p.id));
       const [newCategoryClips, setNewCategoryClips] = useState([]);
+      const [newCategorySubcategories, setNewCategorySubcategories] = useState([]);
 
       const [editingCategoryId, setEditingCategoryId] = useState(null);
       const [editTitle, setEditTitle] = useState('');
@@ -2105,53 +2440,113 @@
       const [editDescription, setEditDescription] = useState('');
       const [editNominees, setEditNominees] = useState([]);
       const [editClips, setEditClips] = useState([]);
+      const [editSubcategories, setEditSubcategories] = useState([]);
       const [adminNotice, setAdminNotice] = useState(null);
 
       const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
       const [adminInput, setAdminInput] = useState('');
       const [adminError, setAdminError] = useState('');
 
+      const votingTargets = useMemo(() => buildVotingTargets(state.categories), [state.categories]);
+
       useEffect(() => {
         if (!state.categories.length) {
-          if (state.activeCategoryId) {
-            setState((prev) => ({ ...prev, activeCategoryId: '' }));
+          if (state.activeCategoryId || state.activeSubcategoryId) {
+            setState((prev) => ({ ...prev, activeCategoryId: '', activeSubcategoryId: '' }));
           }
           return;
         }
         const exists = state.categories.some((c) => c.id === state.activeCategoryId);
         if (!exists) {
-          setState((prev) => ({ ...prev, activeCategoryId: state.categories[0].id }));
+          const firstCat = state.categories[0];
+          const firstSub = Array.isArray(firstCat.subcategories) && firstCat.subcategories[0]
+            ? firstCat.subcategories[0].id
+            : '';
+          setState((prev) => ({
+            ...prev,
+            activeCategoryId: firstCat.id,
+            activeSubcategoryId: firstSub,
+          }));
         }
-      }, [state.categories, state.activeCategoryId]);
+      }, [state.categories, state.activeCategoryId, state.activeSubcategoryId]);
 
       const activeCategory = useMemo(
         () => state.categories.find((c) => c.id === state.activeCategoryId) || state.categories[0] || null,
         [state.categories, state.activeCategoryId]
       );
 
-      const categoryVotes = activeCategory ? (state.votesByCategory[activeCategory.id] || {}) : {};
-      const tokenKey = activeCategory ? `${activeCategory.id}:${voterId}` : '';
-      const hasAlreadyVoted = Boolean(activeCategory && (categoryVotes[voterId] || state.usedTokens[tokenKey]));
+      const activeSubcategory = useMemo(() => {
+        if (!activeCategory || !Array.isArray(activeCategory.subcategories) || !activeCategory.subcategories.length) {
+          return null;
+        }
+        return (
+          activeCategory.subcategories.find((s) => s.id === state.activeSubcategoryId)
+          || activeCategory.subcategories[0]
+        );
+      }, [activeCategory, state.activeSubcategoryId]);
 
-      const voteCountsByCategory = useMemo(() => {
+      const activeVotingItem = useMemo(() => {
+        if (!activeCategory) return null;
+        if (activeSubcategory) {
+          return {
+            key: `${activeCategory.id}::${activeSubcategory.id}`,
+            categoryId: activeCategory.id,
+            subcategoryId: activeSubcategory.id,
+            categoryTitle: activeCategory.title,
+            categoryJp: activeCategory.jp || '特別部門',
+            title: activeSubcategory.title,
+            jp: activeSubcategory.jp || '小部門',
+            fullLabel: `${activeCategory.title} · ${activeSubcategory.title}`,
+            description: activeSubcategory.description || activeCategory.description || '',
+            nominees: Array.isArray(activeSubcategory.nominees) && activeSubcategory.nominees.length >= 2
+              ? activeSubcategory.nominees
+              : (activeCategory.nominees || PARTICIPANTS.map((p) => p.id)),
+            clips: Array.isArray(activeSubcategory.clips) ? activeSubcategory.clips : [],
+            isSubcategory: true,
+          };
+        }
+        return {
+          key: activeCategory.id,
+          categoryId: activeCategory.id,
+          subcategoryId: '',
+          categoryTitle: activeCategory.title,
+          categoryJp: activeCategory.jp || '特別部門',
+          title: activeCategory.title,
+          jp: activeCategory.jp || '特別部門',
+          fullLabel: activeCategory.title,
+          description: activeCategory.description || '',
+          nominees: Array.isArray(activeCategory.nominees) && activeCategory.nominees.length >= 2
+            ? activeCategory.nominees
+            : PARTICIPANTS.map((p) => p.id),
+          clips: Array.isArray(activeCategory.clips) ? activeCategory.clips : [],
+          isSubcategory: false,
+        };
+      }, [activeCategory, activeSubcategory]);
+
+      const votingKey = activeVotingItem ? activeVotingItem.key : '';
+      const categoryVotes = votingKey ? (state.votesByCategory[votingKey] || {}) : {};
+      const tokenKey = votingKey ? `${votingKey}:${voterId}` : '';
+      const hasAlreadyVoted = Boolean(votingKey && (categoryVotes[voterId] || state.usedTokens[tokenKey]));
+
+      const voteCountsByTarget = useMemo(() => {
         const result = {};
-        for (const cat of state.categories) {
+        for (const target of votingTargets) {
           const counts = {};
           for (const p of PARTICIPANTS) counts[p.id] = 0;
-          const vMap = state.votesByCategory[cat.id] || {};
+          const vMap = state.votesByCategory[target.key] || {};
           Object.values(vMap).forEach((nomId) => {
             if (counts[nomId] !== undefined) counts[nomId] += 1;
           });
-          result[cat.id] = counts;
+          result[target.key] = counts;
         }
         return result;
-      }, [state.categories, state.votesByCategory]);
+      }, [votingTargets, state.votesByCategory]);
 
       function handleCastVote(e) {
         e.preventDefault();
         setFeedback(null);
 
-        if (!activeCategory) {
+        if (!activeVotingItem) {
           setFeedback({ type: 'error', text: 'No hay categorías disponibles para votar.' });
           return;
         }
@@ -2168,12 +2563,12 @@
           return;
         }
         if (hasAlreadyVoted) {
-          setFeedback({ type: 'error', text: 'Voto bloqueado: ya emitiste tu voto en esta categoría (1 voto por categoría).' });
+          setFeedback({ type: 'error', text: 'Voto bloqueado: ya emitiste tu voto aquí (1 voto por categoría/subcategoría).' });
           return;
         }
 
-        const prevCatVotes = state.votesByCategory[activeCategory.id] || {};
-        if (prevCatVotes[voterId] || state.usedTokens[`${activeCategory.id}:${voterId}`]) {
+        const prevCatVotes = state.votesByCategory[activeVotingItem.key] || {};
+        if (prevCatVotes[voterId] || state.usedTokens[`${activeVotingItem.key}:${voterId}`]) {
           return;
         }
 
@@ -2181,14 +2576,14 @@
           ...state,
           votesByCategory: {
             ...state.votesByCategory,
-            [activeCategory.id]: {
+            [activeVotingItem.key]: {
               ...prevCatVotes,
               [voterId]: selectedNominee,
             },
           },
           usedTokens: {
             ...state.usedTokens,
-            [`${activeCategory.id}:${voterId}`]: true,
+            [`${activeVotingItem.key}:${voterId}`]: true,
           },
         };
 
@@ -2198,7 +2593,7 @@
         setSelectedNominee('');
         setFeedback({
           type: 'success',
-          text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeCategory.title}".`,
+          text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeVotingItem.fullLabel}".`,
         });
       }
 
@@ -2207,14 +2602,26 @@
         applySharedState({ ...state, phase: phaseId }, { pushToFirebase: true });
       }
 
-      function handleSelectCategory(catId) {
+      function handleSelectCategory(catId, subId = '') {
+        const targetCat = state.categories.find((c) => c.id === catId);
+        const resolvedSubId = subId
+          || (targetCat && Array.isArray(targetCat.subcategories) && targetCat.subcategories[0]
+            ? targetCat.subcategories[0].id
+            : '');
         setSelectedNominee('');
         setFeedback(null);
-        applySharedState({ ...state, activeCategoryId: catId }, { pushToFirebase: false });
+        applySharedState(
+          {
+            ...state,
+            activeCategoryId: catId,
+            activeSubcategoryId: resolvedSubId,
+          },
+          { pushToFirebase: false }
+        );
       }
 
-      function handleOpenCategoryForVoting(catId) {
-        handleSelectCategory(catId);
+      function handleOpenCategoryForVoting(catId, subId = '') {
+        handleSelectCategory(catId, subId);
         setActiveTab('votaciones');
       }
 
@@ -2245,13 +2652,17 @@
             'Categoría oficial de la gala Nova Aomori 2026.',
           nominees: newCategoryNominees.length >= 2 ? newCategoryNominees : PARTICIPANTS.map((p) => p.id),
           clips: newCategoryClips,
+          subcategories: newCategorySubcategories,
         };
+
+        const firstSubId = created.subcategories[0]?.id || '';
 
         applySharedState(
           {
             ...state,
             categories: [...state.categories, created],
             activeCategoryId: id,
+            activeSubcategoryId: firstSubId,
           },
           { pushToFirebase: true }
         );
@@ -2261,6 +2672,7 @@
         setNewCategoryDescription('');
         setNewCategoryNominees(PARTICIPANTS.map((p) => p.id));
         setNewCategoryClips([]);
+        setNewCategorySubcategories([]);
         setAdminNotice({ type: 'success', text: `Categoría "${created.title}" creada y publicada para todos.` });
       }
 
@@ -2271,6 +2683,7 @@
         setEditDescription(cat.description || '');
         setEditNominees(cat.nominees && cat.nominees.length >= 2 ? cat.nominees : PARTICIPANTS.map((p) => p.id));
         setEditClips(Array.isArray(cat.clips) ? cat.clips : []);
+        setEditSubcategories(Array.isArray(cat.subcategories) ? cat.subcategories : []);
         setAdminNotice(null);
       }
 
@@ -2281,6 +2694,7 @@
         setEditDescription('');
         setEditNominees([]);
         setEditClips([]);
+        setEditSubcategories([]);
       }
 
       function handleSaveCategoryEdit(e) {
@@ -2304,6 +2718,7 @@
                     description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
                     nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
                     clips: editClips,
+                    subcategories: editSubcategories,
                   }
                 : cat
             ),
@@ -2318,23 +2733,33 @@
       function handleDeleteCategory(catId) {
         if (!isAdminUnlocked) return;
         const remaining = state.categories.filter((c) => c.id !== catId);
-        const nextVotes = { ...state.votesByCategory };
-        delete nextVotes[catId];
+        const nextVotes = {};
+        Object.entries(state.votesByCategory || {}).forEach(([k, v]) => {
+          if (k !== catId && !k.startsWith(`${catId}::`)) nextVotes[k] = v;
+        });
 
         const nextTokens = {};
         Object.entries(state.usedTokens || {}).forEach(([k, v]) => {
-          if (!k.startsWith(`${catId}:`)) nextTokens[k] = v;
+          if (!k.startsWith(`${catId}:`) && !k.startsWith(`${catId}::`)) nextTokens[k] = v;
         });
 
-        const nextRevealed = { ...state.revealedWinners };
-        delete nextRevealed[catId];
+        const nextRevealed = {};
+        Object.entries(state.revealedWinners || {}).forEach(([k, v]) => {
+          if (k !== catId && !k.startsWith(`${catId}::`)) nextRevealed[k] = v;
+        });
+
+        const nextActiveCat = remaining[0] || null;
 
         applySharedState(
           {
             ...state,
             categories: remaining,
             activeCategoryId:
-              state.activeCategoryId === catId ? (remaining[0] ? remaining[0].id : '') : state.activeCategoryId,
+              state.activeCategoryId === catId ? (nextActiveCat ? nextActiveCat.id : '') : state.activeCategoryId,
+            activeSubcategoryId:
+              state.activeCategoryId === catId
+                ? (nextActiveCat?.subcategories?.[0]?.id || '')
+                : state.activeSubcategoryId,
             votesByCategory: nextVotes,
             usedTokens: nextTokens,
             revealedWinners: nextRevealed,
@@ -2348,12 +2773,12 @@
         setAdminNotice({ type: 'success', text: 'Categoría eliminada.' });
       }
 
-      function handleToggleRevealWinner(catId) {
-        const nextRevealed = !state.revealedWinners[catId];
+      function handleToggleRevealWinner(targetKey) {
+        const nextRevealed = !state.revealedWinners[targetKey];
         if (nextRevealed) {
           setRevealSeqByCat((seqPrev) => ({
             ...seqPrev,
-            [catId]: (seqPrev[catId] || 0) + 1,
+            [targetKey]: (seqPrev[targetKey] || 0) + 1,
           }));
         }
         applySharedState(
@@ -2361,7 +2786,7 @@
             ...state,
             revealedWinners: {
               ...state.revealedWinners,
-              [catId]: nextRevealed,
+              [targetKey]: nextRevealed,
             },
           },
           { pushToFirebase: true }
@@ -2566,7 +2991,7 @@
                         みんなで選ぶ · ¿Cómo funciona la gala?
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-violet-100/90">
-                        Elegí una categoría, mirá los clips y votá por tus amigos. Cada quien tiene <strong className="text-white">1 voto por categoría</strong> (sin autovoto) para elegir juntos a los ganadores de la noche.
+                        Elegí una categoría o subcategoría, mirá los clips y votá por tus amigos. Cada quien tiene <strong className="text-white">1 voto por categoría/subcategoría</strong> (sin autovoto) para elegir juntos a los ganadores de la noche.
                       </p>
                     </div>
 
@@ -2631,7 +3056,7 @@
                       No hay categorías creadas todavía
                     </p>
                     <p className="mx-auto max-w-md text-sm text-violet-200/80">
-                      Entrá al Panel de Administración para crear las categorías de votación, agregar clips y configurar los nominados.
+                      Entrá al Panel de Administración para crear las categorías de votación, subcategorías, agregar clips y configurar los nominados.
                     </p>
                     <button
                       type="button"
@@ -2644,18 +3069,25 @@
                 ) : (
                   <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     {state.categories.map((cat, idx) => {
-                      const clipCount = Array.isArray(cat.clips) ? cat.clips.length : 0;
-                      const totalVotes = Object.keys(state.votesByCategory[cat.id] || {}).length;
+                      const subs = Array.isArray(cat.subcategories) ? cat.subcategories : [];
+                      const hasSubs = subs.length > 0;
+                      const clipCount = hasSubs
+                        ? subs.reduce((acc, s) => acc + ((s.clips || []).length), 0)
+                        : (Array.isArray(cat.clips) ? cat.clips.length : 0);
+                      const totalVotes = hasSubs
+                        ? subs.reduce((acc, s) => acc + Object.keys(state.votesByCategory[`${cat.id}::${s.id}`] || {}).length, 0)
+                        : Object.keys(state.votesByCategory[cat.id] || {}).length;
+
                       return (
                         <div
                           key={cat.id}
-                          onClick={() => handleOpenCategoryForVoting(cat.id)}
+                          onClick={() => handleOpenCategoryForVoting(cat.id, subs[0]?.id || '')}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              handleOpenCategoryForVoting(cat.id);
+                              handleOpenCategoryForVoting(cat.id, subs[0]?.id || '');
                             }
                           }}
                           className="group cursor-pointer rounded-2xl border border-violet-300/20 bg-[#140829]/75 p-6 space-y-4 transition hover:border-violet-300/55 hover:bg-[#1d0e38]/85"
@@ -2666,6 +3098,11 @@
                                 <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist">
                                   #{idx + 1} · {cat.jp}
                                 </span>
+                                {hasSubs && (
+                                  <span className="rounded-full border border-fuchsia-300/30 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
+                                    {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
+                                  </span>
+                                )}
                                 {clipCount > 0 && (
                                   <span className="rounded-full border border-violet-300/30 bg-violet-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
                                     ▶ {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
@@ -2683,8 +3120,30 @@
 
                           <p className="text-sm text-violet-100/85">{cat.description}</p>
 
+                          {hasSubs && (
+                            <div
+                              className="flex flex-wrap gap-1.5 pt-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {subs.map((sub) => (
+                                <button
+                                  key={sub.id}
+                                  type="button"
+                                  onClick={() => handleOpenCategoryForVoting(cat.id, sub.id)}
+                                  className="rounded-lg border border-violet-300/25 bg-obsidian/80 px-2.5 py-1 text-xs font-semibold text-lavenderMist transition hover:border-violet-300/60 hover:bg-violet-500/25 hover:text-white"
+                                >
+                                  {sub.title}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
                           <div className="flex items-center justify-between border-t border-violet-300/10 pt-3 text-xs text-violet-200/75">
-                            <span>{(cat.nominees || []).length} nominados</span>
+                            <span>
+                              {hasSubs
+                                ? `${subs.length} subcategorías`
+                                : `${(cat.nominees || []).length} nominados`}
+                            </span>
                             <span>{totalVotes} {totalVotes === 1 ? 'voto emitido' : 'votos emitidos'}</span>
                           </div>
                         </div>
@@ -2697,7 +3156,7 @@
 
             {activeTab === 'votaciones' && (
               <section className="space-y-6">
-                {!activeCategory ? (
+                {!activeVotingItem ? (
                   <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-4">
                     <p className="font-display text-xl font-bold text-white">
                       Aún no hay categorías disponibles para votar
@@ -2731,7 +3190,7 @@
                             type="button"
                             onClick={() => handleSelectCategory(cat.id)}
                             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                              activeCategory.id === cat.id
+                              activeCategory?.id === cat.id
                                 ? 'bg-violet-500 text-white'
                                 : 'border border-violet-300/15 bg-[#140829]/70 text-violet-100 hover:border-violet-300/40'
                             }`}
@@ -2742,31 +3201,60 @@
                       </div>
                     </div>
 
+                    {activeCategory && Array.isArray(activeCategory.subcategories) && activeCategory.subcategories.length > 0 && (
+                      <div className="rounded-2xl border border-violet-300/20 bg-[#140829]/70 p-4 space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-lavenderMist">
+                          Subcategorías de {activeCategory.title}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {activeCategory.subcategories.map((sub) => {
+                            const isCurrentSub = activeSubcategory?.id === sub.id;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => handleSelectCategory(activeCategory.id, sub.id)}
+                                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                                  isCurrentSub
+                                    ? 'bg-fuchsia-500/85 text-white shadow-[0_0_16px_rgba(217,70,239,0.35)]'
+                                    : 'border border-violet-300/20 bg-obsidian/75 text-violet-100 hover:border-violet-300/50 hover:text-white'
+                                }`}
+                              >
+                                {sub.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="rounded-3xl border border-violet-300/20 bg-[#140829]/80 p-6 sm:p-8 space-y-8">
                       <div className="border-b border-violet-300/15 pb-5">
                         <span className="text-xs font-semibold uppercase tracking-[0.2em] text-lavenderMist">
-                          {activeCategory.jp} · 1 Voto por Categoría
+                          {activeVotingItem.isSubcategory
+                            ? `${activeVotingItem.categoryTitle} · ${activeVotingItem.jp} · 1 Voto por Subcategoría`
+                            : `${activeVotingItem.jp} · 1 Voto por Categoría`}
                         </span>
                         <h2 className="mt-1 font-display text-3xl font-bold text-white">
-                          {activeCategory.title}
+                          {activeVotingItem.title}
                         </h2>
                         <p className="mt-1.5 text-sm text-violet-100/85">
-                          {activeCategory.description}
+                          {activeVotingItem.description}
                         </p>
                       </div>
 
-                      {Array.isArray(activeCategory.clips) && activeCategory.clips.length > 0 && (
+                      {Array.isArray(activeVotingItem.clips) && activeVotingItem.clips.length > 0 && (
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="font-display text-lg font-bold text-white">
-                              Clips de la Categoría ({activeCategory.clips.length})
+                              Clips ({activeVotingItem.clips.length})
                             </h3>
                             <span className="text-xs text-violet-200/75">
                               Mirá los clips y elegí el mejor voto abajo
                             </span>
                           </div>
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                            {activeCategory.clips.map((clip, cIdx) => (
+                            {activeVotingItem.clips.map((clip, cIdx) => (
                               <ClipPlayerCard
                                 key={clip.id || cIdx}
                                 clip={clip}
@@ -2801,7 +3289,7 @@
                               className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-violet-300 focus:outline-none"
                             >
                               {PARTICIPANTS.map((p) => {
-                                const already = Boolean((state.votesByCategory[activeCategory.id] || {})[p.id] || state.usedTokens[`${activeCategory.id}:${p.id}`]);
+                                const already = Boolean((state.votesByCategory[votingKey] || {})[p.id] || state.usedTokens[`${votingKey}:${p.id}`]);
                                 return (
                                   <option key={p.id} value={p.id}>
                                     {p.name} {already ? '(Ya votó aquí)' : ''}
@@ -2813,11 +3301,11 @@
 
                           {hasAlreadyVoted ? (
                             <div className="rounded-xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-xs text-amber-200">
-                              <strong>Voto bloqueado:</strong> ya emitiste tu voto en esta categoría.
+                              <strong>Voto bloqueado:</strong> ya emitiste tu voto aquí.
                             </div>
                           ) : (
                             <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/30 p-3.5 text-xs text-emerald-200">
-                              Tenés disponible <strong>1 voto</strong> para esta categoría (sin autovoto).
+                              Tenés disponible <strong>1 voto</strong> para {activeVotingItem.isSubcategory ? 'esta subcategoría' : 'esta categoría'} (sin autovoto).
                             </div>
                           )}
 
@@ -2847,12 +3335,12 @@
                             2. Elegí el mejor nominado / clip
                           </p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {(activeCategory.nominees || []).map((nomId) => {
+                            {(activeVotingItem.nominees || []).map((nomId) => {
                               const nom = PARTICIPANTS.find((p) => p.id === nomId);
                               if (!nom) return null;
                               const isSelf = nom.id === voterId;
                               const isPicked = selectedNominee === nom.id;
-                              const currentCount = (voteCountsByCategory[activeCategory.id] || {})[nom.id] || 0;
+                              const currentCount = (voteCountsByTarget[votingKey] || {})[nom.id] || 0;
 
                               return (
                                 <button
@@ -2901,37 +3389,37 @@
                   <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
                 </div>
 
-                {state.categories.length === 0 ? (
+                {votingTargets.length === 0 ? (
                   <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-3">
                     <p className="font-display text-xl font-bold text-white">
                       Todavía no hay categorías para mostrar ganadores
                     </p>
                     <p className="text-sm text-violet-200/80">
-                      Creá categorías en el Panel de Administración para comenzar.
+                      Creá categorías y subcategorías en el Panel de Administración para comenzar.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {state.categories.map((cat) => {
-                      const counts = voteCountsByCategory[cat.id] || {};
-                      const sorted = [...(cat.nominees || [])]
+                    {votingTargets.map((targetItem) => {
+                      const counts = voteCountsByTarget[targetItem.key] || {};
+                      const sorted = [...(targetItem.nominees || [])]
                         .map((id) => ({ id, votes: counts[id] || 0 }))
                         .sort((a, b) => b.votes - a.votes);
                       const leader = sorted[0];
                       const winnerObj = PARTICIPANTS.find((p) => p.id === leader?.id);
-                      const totalCatVotes = Object.values(counts).reduce((acc, n) => acc + (Number(n) || 0), 0);
-                      const isRevealed = Boolean(state.revealedWinners[cat.id]);
+                      const totalTargetVotes = Object.values(counts).reduce((acc, n) => acc + (Number(n) || 0), 0);
+                      const isRevealed = Boolean(state.revealedWinners[targetItem.key]);
 
                       return (
                         <WinnerGalaCard
-                          key={cat.id}
-                          cat={cat}
+                          key={targetItem.key}
+                          targetItem={targetItem}
                           winnerObj={winnerObj}
                           votes={leader ? leader.votes : 0}
-                          totalVotes={totalCatVotes}
+                          totalVotes={totalTargetVotes}
                           isRevealed={isRevealed}
-                          onToggleReveal={() => handleToggleRevealWinner(cat.id)}
-                          revealSeq={revealSeqByCat[cat.id] || 0}
+                          onToggleReveal={() => handleToggleRevealWinner(targetItem.key)}
+                          revealSeq={revealSeqByCat[targetItem.key] || 0}
                         />
                       );
                     })}
@@ -2966,7 +3454,7 @@
                     <div>
                       <h3 className="font-display text-lg font-bold text-white">Acceso Restringido</h3>
                       <p className="mt-1 text-xs text-violet-200/75">
-                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subir clips y controlar la gala.
+                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subcategorías, subir clips y controlar la gala.
                       </p>
                     </div>
                     <input
@@ -3105,7 +3593,15 @@
                         <ClipEditorSection
                           clips={newCategoryClips}
                           onChangeClips={setNewCategoryClips}
-                          heading="Clips de la Nueva Categoría"
+                          heading="Clips de la Nueva Categoría (si no usás subcategorías)"
+                        />
+
+                        <SubcategoryManager
+                          parentId=""
+                          parentTitle={newCategoryTitle.trim() || 'Nueva Categoría'}
+                          defaultNominees={newCategoryNominees}
+                          subcategories={newCategorySubcategories}
+                          onChangeSubcategories={setNewCategorySubcategories}
                         />
 
                         <button
@@ -3132,7 +3628,10 @@
                         <div className="space-y-3">
                           {state.categories.map((cat, idx) => {
                             const isEditing = editingCategoryId === cat.id;
-                            const clipCount = Array.isArray(cat.clips) ? cat.clips.length : 0;
+                            const subs = Array.isArray(cat.subcategories) ? cat.subcategories : [];
+                            const clipCount = subs.length > 0
+                              ? subs.reduce((acc, s) => acc + ((s.clips || []).length), 0)
+                              : (Array.isArray(cat.clips) ? cat.clips.length : 0);
 
                             return (
                               <div
@@ -3206,7 +3705,15 @@
                                     <ClipEditorSection
                                       clips={editClips}
                                       onChangeClips={setEditClips}
-                                      heading="Clips de esta Categoría"
+                                      heading="Clips Directos de esta Categoría"
+                                    />
+
+                                    <SubcategoryManager
+                                      parentId={cat.id}
+                                      parentTitle={editTitle.trim() || cat.title}
+                                      defaultNominees={editNominees}
+                                      subcategories={editSubcategories}
+                                      onChangeSubcategories={setEditSubcategories}
                                     />
 
                                     <div className="flex flex-wrap gap-2">
@@ -3232,12 +3739,22 @@
                                         <span className="text-xs font-bold text-lavenderMist">
                                           #{idx + 1} · {cat.jp}
                                         </span>
+                                        {subs.length > 0 && (
+                                          <span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] text-sakuraSoft">
+                                            {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
+                                          </span>
+                                        )}
                                         <span className="rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-[11px] text-violet-200">
                                           {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
                                         </span>
                                       </div>
                                       <h4 className="font-display text-lg font-bold text-white">{cat.title}</h4>
                                       <p className="text-xs text-violet-200/80">{cat.description}</p>
+                                      {subs.length > 0 && (
+                                        <p className="text-[11px] text-lavenderMist/80">
+                                          Subcategorías: {subs.map((s) => s.title).join(' · ')}
+                                        </p>
+                                      )}
                                     </div>
 
                                     <div className="flex items-center gap-2">
