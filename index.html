@@ -336,11 +336,13 @@
         id: rawSub?.id || `sub-${Math.random().toString(36).slice(2, 8)}`,
         title: rawSub?.title || 'Subcategoría',
         jp: rawSub?.jp || '小部門',
+        categoryType: rawSub?.categoryType === 'quotes' ? 'quotes' : 'nominees',
         description: rawSub?.description || 'Subcategoría oficial de la gala Nova Aomori 2026.',
         nominees: Array.isArray(rawSub?.nominees) && rawSub.nominees.length >= 2
           ? rawSub.nominees
           : fallbackNominees,
         clips: sanitizeClipsList(rawSub?.clips),
+        quotes: Array.isArray(rawSub?.quotes) ? rawSub.quotes : [],
       };
     }
 
@@ -359,11 +361,13 @@
               title: sub.title,
               jp: sub.jp || '小部門',
               fullLabel: `${cat.title} · ${sub.title}`,
+              categoryType: sub.categoryType === 'quotes' ? 'quotes' : (cat.categoryType === 'quotes' ? 'quotes' : 'nominees'),
               description: sub.description || cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
               nominees: Array.isArray(sub.nominees) && sub.nominees.length >= 2
                 ? sub.nominees
                 : (cat.nominees || PARTICIPANTS.map((p) => p.id)),
               clips: Array.isArray(sub.clips) ? sub.clips : [],
+              quotes: Array.isArray(sub.quotes) ? sub.quotes : [],
               isSubcategory: true,
             });
           }
@@ -377,11 +381,13 @@
             title: cat.title,
             jp: cat.jp || '特別部門',
             fullLabel: cat.title,
+            categoryType: cat.categoryType === 'quotes' ? 'quotes' : 'nominees',
             description: cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
             nominees: Array.isArray(cat.nominees) && cat.nominees.length >= 2
               ? cat.nominees
               : PARTICIPANTS.map((p) => p.id),
             clips: Array.isArray(cat.clips) ? cat.clips : [],
+            quotes: Array.isArray(cat.quotes) ? cat.quotes : [],
             isSubcategory: false,
           });
         }
@@ -571,8 +577,10 @@
               : [];
             return {
               ...c,
+              categoryType: c.categoryType === 'quotes' ? 'quotes' : 'nominees',
               nominees,
               clips: sanitizeClipsList(c.clips),
+              quotes: Array.isArray(c.quotes) ? c.quotes : [],
               subcategories,
             };
           })
@@ -620,10 +628,14 @@
         activeSubcategoryId: stateObj.activeSubcategoryId || '',
         categories: (stateObj.categories || []).map((cat) => ({
           ...cat,
+          categoryType: cat.categoryType === 'quotes' ? 'quotes' : 'nominees',
           clips: (cat.clips || []).map(serializeClip),
+          quotes: Array.isArray(cat.quotes) ? cat.quotes : [],
           subcategories: (cat.subcategories || []).map((sub) => ({
             ...sub,
+            categoryType: sub.categoryType === 'quotes' ? 'quotes' : 'nominees',
             clips: (sub.clips || []).map(serializeClip),
+            quotes: Array.isArray(sub.quotes) ? sub.quotes : [],
           })),
         })),
         votesByCategory: stateObj.votesByCategory || {},
@@ -2055,14 +2067,240 @@
       );
     }
 
+    function QuoteEditorSection({ quotes, onChangeQuotes, allowedParticipantIds = null, heading = 'Frases / Textos Votables' }) {
+      const [quoteText, setQuoteText] = useState('');
+      const [authorId, setAuthorId] = useState('');
+      const [contextText, setContextText] = useState('');
+      const [editingIdx, setEditingIdx] = useState(null);
+      const [errorMsg, setErrorMsg] = useState('');
+
+      const candidateParticipants = useMemo(() => {
+        if (!Array.isArray(allowedParticipantIds) || allowedParticipantIds.length === 0) {
+          return PARTICIPANTS;
+        }
+        const filtered = PARTICIPANTS.filter((p) => allowedParticipantIds.includes(p.id));
+        return filtered.length > 0 ? filtered : PARTICIPANTS;
+      }, [allowedParticipantIds]);
+
+      const selectedAuthor = useMemo(
+        () => candidateParticipants.find((p) => p.id === authorId) || null,
+        [candidateParticipants, authorId]
+      );
+
+      function resetDraft() {
+        setQuoteText('');
+        setAuthorId('');
+        setContextText('');
+        setEditingIdx(null);
+        setErrorMsg('');
+      }
+
+      function handleSaveQuote() {
+        setErrorMsg('');
+        const cleanText = quoteText.trim();
+        if (!cleanText) {
+          setErrorMsg('Escribí una frase o bloque de texto antes de añadirlo.');
+          return;
+        }
+
+        const payload = {
+          id: editingIdx !== null && quotes[editingIdx]?.id
+            ? quotes[editingIdx].id
+            : `quote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          text: cleanText,
+          authorId: authorId || null,
+          context: contextText.trim(),
+        };
+
+        if (editingIdx !== null) {
+          onChangeQuotes(quotes.map((q, i) => (i === editingIdx ? payload : q)));
+        } else {
+          onChangeQuotes([...quotes, payload]);
+        }
+        resetDraft();
+      }
+
+      function handleStartEdit(idx) {
+        const target = quotes[idx];
+        if (!target) return;
+        setEditingIdx(idx);
+        setQuoteText(target.text || '');
+        setAuthorId(target.authorId || '');
+        setContextText(target.context || '');
+        setErrorMsg('');
+      }
+
+      function handleRemoveQuote(idx) {
+        onChangeQuotes(quotes.filter((_, i) => i !== idx));
+        if (editingIdx === idx) resetDraft();
+      }
+
+      return (
+        <div className="rounded-2xl border border-fuchsia-300/25 bg-[#1b0a36]/85 p-4 space-y-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-sakuraSoft">
+              {heading} ({quotes.length})
+            </p>
+            <p className="text-[11px] text-violet-200/75">
+              Cargá frases o textos votables y asociá el autor eligiendo uno de los nominados/participantes (o dejalo como anónimo).
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                Frase o texto votable
+              </label>
+              <textarea
+                rows={2}
+                value={quoteText}
+                onChange={(e) => setQuoteText(e.target.value)}
+                placeholder='Ej. "No era ahí, era el otro botón" o cualquier cita que quieras poner a votación...'
+                className="w-full rounded-xl border border-fuchsia-300/35 bg-violet-950/55 px-3.5 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-fuchsia-300 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                  Autor / Quién lo dijo (opcional)
+                </label>
+                <select
+                  value={authorId}
+                  onChange={(e) => setAuthorId(e.target.value)}
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/65 px-3 py-2 text-xs text-white focus:border-violet-300 focus:outline-none"
+                >
+                  <option value="">Anónimo / Sin asignar</option>
+                  {candidateParticipants.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="mt-1.5 flex items-center gap-2 text-[11px] text-violet-200/80">
+                  {selectedAuthor ? (
+                    <>
+                      <span
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-violet-300/30 bg-obsidian/90"
+                        style={{ color: selectedAuthor.accent }}
+                      >
+                        <KamonIcon id={selectedAuthor.id} className="h-4 w-4" />
+                      </span>
+                      <span>
+                        Asociado a <strong className="text-white">{selectedAuthor.name}</strong>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-violet-300/20 bg-obsidian/80 text-[10px] font-bold text-violet-200">
+                        ?
+                      </span>
+                      <span>Sin asignar (Anónimo)</span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                  Contexto o detalle (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={contextText}
+                  onChange={(e) => setContextText(e.target.value)}
+                  placeholder="Ej. Final de partida en ranked"
+                  className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {errorMsg && <p className="text-xs font-medium text-rose-300">{errorMsg}</p>}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleSaveQuote}
+                className="rounded-xl bg-fuchsia-500 px-4 py-2 text-xs font-bold text-white hover:bg-fuchsia-400"
+              >
+                {editingIdx !== null ? 'Guardar Cambios de Frase' : '+ Añadir Frase / Texto'}
+              </button>
+              {editingIdx !== null && (
+                <button
+                  type="button"
+                  onClick={resetDraft}
+                  className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-3 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+          </div>
+
+          {quotes.length > 0 && (
+            <div className="space-y-2 border-t border-violet-300/15 pt-3">
+              {quotes.map((q, idx) => {
+                const authorObj = q.authorId ? PARTICIPANTS.find((p) => p.id === q.authorId) || null : null;
+                return (
+                  <div
+                    key={q.id || idx}
+                    className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-violet-300/15 bg-obsidian/80 px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-semibold text-white break-words">"{q.text}"</p>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-violet-200/80">
+                        {authorObj ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-950/80 px-2.5 py-0.5 text-violet-100">
+                            <span style={{ color: authorObj.accent }}>
+                              <KamonIcon id={authorObj.id} className="h-3.5 w-3.5" />
+                            </span>
+                            {authorObj.name}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/15 bg-violet-950/50 px-2.5 py-0.5 text-violet-200/75">
+                            ? Anónimo
+                          </span>
+                        )}
+                        {q.context && <span>· {q.context}</span>}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(idx)}
+                        className="rounded-lg border border-violet-300/25 bg-violet-950/70 px-2.5 py-1 text-[11px] font-semibold text-lavenderMist hover:text-white"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveQuote(idx)}
+                        className="rounded-lg border border-rose-400/30 bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     function SubcategoryManager({ parentId, parentTitle, defaultNominees, subcategories, onChangeSubcategories }) {
       const [subTitle, setSubTitle] = useState('');
       const [subJp, setSubJp] = useState('小部門');
+      const [subCategoryType, setSubCategoryType] = useState('nominees');
       const [subDescription, setSubDescription] = useState('');
       const [subNominees, setSubNominees] = useState(() =>
         defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id)
       );
       const [subClips, setSubClips] = useState([]);
+      const [subQuotes, setSubQuotes] = useState([]);
       const [editingSubId, setEditingSubId] = useState(null);
       const [subError, setSubError] = useState('');
 
@@ -2078,9 +2316,11 @@
       function resetSubForm() {
         setSubTitle('');
         setSubJp('小部門');
+        setSubCategoryType('nominees');
         setSubDescription('');
         setSubNominees(defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id));
         setSubClips([]);
+        setSubQuotes([]);
         setEditingSubId(null);
         setSubError('');
       }
@@ -2102,9 +2342,11 @@
                     ...sub,
                     title: trimmed,
                     jp: (subJp || '小部門').trim(),
+                    categoryType: subCategoryType,
                     description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
                     nominees: subNominees.length >= 2 ? subNominees : sub.nominees,
                     clips: subClips,
+                    quotes: subQuotes,
                   }
                 : sub
             )
@@ -2114,9 +2356,11 @@
             id: `sub-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`,
             title: trimmed,
             jp: (subJp || '小部門').trim(),
+            categoryType: subCategoryType,
             description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
             nominees: subNominees.length >= 2 ? subNominees : PARTICIPANTS.map((p) => p.id),
             clips: subClips,
+            quotes: subQuotes,
           };
           onChangeSubcategories([...subcategories, created]);
         }
@@ -2127,9 +2371,11 @@
         setEditingSubId(sub.id);
         setSubTitle(sub.title);
         setSubJp(sub.jp || '小部門');
+        setSubCategoryType(sub.categoryType === 'quotes' ? 'quotes' : 'nominees');
         setSubDescription(sub.description || '');
         setSubNominees(sub.nominees && sub.nominees.length >= 2 ? sub.nominees : PARTICIPANTS.map((p) => p.id));
         setSubClips(Array.isArray(sub.clips) ? sub.clips : []);
+        setSubQuotes(Array.isArray(sub.quotes) ? sub.quotes : []);
         setSubError('');
       }
 
@@ -2264,11 +2510,47 @@
               </div>
             </div>
 
-            <ClipEditorSection
-              clips={subClips}
-              onChangeClips={setSubClips}
-              heading="Clips de la Subcategoría"
-            />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setSubCategoryType('nominees')}
+                className={`rounded-xl border p-2.5 text-left transition ${
+                  subCategoryType === 'nominees'
+                    ? 'border-violet-300 bg-violet-500/30 text-white'
+                    : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                }`}
+              >
+                <p className="text-xs font-bold">Nominados / Clips</p>
+                <p className="text-[10px] opacity-80">Votan entre participantes y videos/clips.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubCategoryType('quotes')}
+                className={`rounded-xl border p-2.5 text-left transition ${
+                  subCategoryType === 'quotes'
+                    ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                    : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                }`}
+              >
+                <p className="text-xs font-bold">Frases / Texto</p>
+                <p className="text-[10px] opacity-80">Frases con autor elegido de los nominados.</p>
+              </button>
+            </div>
+
+            {subCategoryType === 'quotes' ? (
+              <QuoteEditorSection
+                quotes={subQuotes}
+                onChangeQuotes={setSubQuotes}
+                allowedParticipantIds={subNominees}
+                heading="Frases / Textos de la Subcategoría"
+              />
+            ) : (
+              <ClipEditorSection
+                clips={subClips}
+                onChangeClips={setSubClips}
+                heading="Clips de la Subcategoría"
+              />
+            )}
 
             {subError && <p className="text-xs font-medium text-rose-300">{subError}</p>}
 
@@ -2429,17 +2711,21 @@
 
       const [newCategoryTitle, setNewCategoryTitle] = useState('');
       const [newCategoryJp, setNewCategoryJp] = useState('特別部門');
+      const [newCategoryType, setNewCategoryType] = useState('nominees');
       const [newCategoryDescription, setNewCategoryDescription] = useState('');
       const [newCategoryNominees, setNewCategoryNominees] = useState(() => PARTICIPANTS.map((p) => p.id));
       const [newCategoryClips, setNewCategoryClips] = useState([]);
+      const [newCategoryQuotes, setNewCategoryQuotes] = useState([]);
       const [newCategorySubcategories, setNewCategorySubcategories] = useState([]);
 
       const [editingCategoryId, setEditingCategoryId] = useState(null);
       const [editTitle, setEditTitle] = useState('');
       const [editJp, setEditJp] = useState('');
+      const [editCategoryType, setEditCategoryType] = useState('nominees');
       const [editDescription, setEditDescription] = useState('');
       const [editNominees, setEditNominees] = useState([]);
       const [editClips, setEditClips] = useState([]);
+      const [editQuotes, setEditQuotes] = useState([]);
       const [editSubcategories, setEditSubcategories] = useState([]);
       const [adminNotice, setAdminNotice] = useState(null);
 
@@ -2497,11 +2783,15 @@
             title: activeSubcategory.title,
             jp: activeSubcategory.jp || '小部門',
             fullLabel: `${activeCategory.title} · ${activeSubcategory.title}`,
+            categoryType: activeSubcategory.categoryType === 'quotes'
+              ? 'quotes'
+              : (activeCategory.categoryType === 'quotes' ? 'quotes' : 'nominees'),
             description: activeSubcategory.description || activeCategory.description || '',
             nominees: Array.isArray(activeSubcategory.nominees) && activeSubcategory.nominees.length >= 2
               ? activeSubcategory.nominees
               : (activeCategory.nominees || PARTICIPANTS.map((p) => p.id)),
             clips: Array.isArray(activeSubcategory.clips) ? activeSubcategory.clips : [],
+            quotes: Array.isArray(activeSubcategory.quotes) ? activeSubcategory.quotes : [],
             isSubcategory: true,
           };
         }
@@ -2514,11 +2804,13 @@
           title: activeCategory.title,
           jp: activeCategory.jp || '特別部門',
           fullLabel: activeCategory.title,
+          categoryType: activeCategory.categoryType === 'quotes' ? 'quotes' : 'nominees',
           description: activeCategory.description || '',
           nominees: Array.isArray(activeCategory.nominees) && activeCategory.nominees.length >= 2
             ? activeCategory.nominees
             : PARTICIPANTS.map((p) => p.id),
           clips: Array.isArray(activeCategory.clips) ? activeCategory.clips : [],
+          quotes: Array.isArray(activeCategory.quotes) ? activeCategory.quotes : [],
           isSubcategory: false,
         };
       }, [activeCategory, activeSubcategory]);
@@ -2647,11 +2939,13 @@
           id,
           title: trimmedTitle,
           jp: (newCategoryJp || '特別部門').trim(),
+          categoryType: newCategoryType,
           description:
             newCategoryDescription.trim() ||
             'Categoría oficial de la gala Nova Aomori 2026.',
           nominees: newCategoryNominees.length >= 2 ? newCategoryNominees : PARTICIPANTS.map((p) => p.id),
           clips: newCategoryClips,
+          quotes: newCategoryQuotes,
           subcategories: newCategorySubcategories,
         };
 
@@ -2669,9 +2963,11 @@
 
         setNewCategoryTitle('');
         setNewCategoryJp('特別部門');
+        setNewCategoryType('nominees');
         setNewCategoryDescription('');
         setNewCategoryNominees(PARTICIPANTS.map((p) => p.id));
         setNewCategoryClips([]);
+        setNewCategoryQuotes([]);
         setNewCategorySubcategories([]);
         setAdminNotice({ type: 'success', text: `Categoría "${created.title}" creada y publicada para todos.` });
       }
@@ -2680,9 +2976,11 @@
         setEditingCategoryId(cat.id);
         setEditTitle(cat.title);
         setEditJp(cat.jp || '特別部門');
+        setEditCategoryType(cat.categoryType === 'quotes' ? 'quotes' : 'nominees');
         setEditDescription(cat.description || '');
         setEditNominees(cat.nominees && cat.nominees.length >= 2 ? cat.nominees : PARTICIPANTS.map((p) => p.id));
         setEditClips(Array.isArray(cat.clips) ? cat.clips : []);
+        setEditQuotes(Array.isArray(cat.quotes) ? cat.quotes : []);
         setEditSubcategories(Array.isArray(cat.subcategories) ? cat.subcategories : []);
         setAdminNotice(null);
       }
@@ -2691,9 +2989,11 @@
         setEditingCategoryId(null);
         setEditTitle('');
         setEditJp('');
+        setEditCategoryType('nominees');
         setEditDescription('');
         setEditNominees([]);
         setEditClips([]);
+        setEditQuotes([]);
         setEditSubcategories([]);
       }
 
@@ -2715,9 +3015,11 @@
                     ...cat,
                     title: trimmedTitle,
                     jp: (editJp || '特別部門').trim(),
+                    categoryType: editCategoryType,
                     description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
                     nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
                     clips: editClips,
+                    quotes: editQuotes,
                     subcategories: editSubcategories,
                   }
                 : cat
@@ -3273,6 +3575,68 @@
                         </div>
                       )}
 
+                      {activeVotingItem.categoryType === 'quotes' && Array.isArray(activeVotingItem.quotes) && activeVotingItem.quotes.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-display text-lg font-bold text-white">
+                              Frases / Textos ({activeVotingItem.quotes.length})
+                            </h3>
+                            <span className="text-xs text-violet-200/75">
+                              Hacé clic en el autor de una frase para preseleccionarlo
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                            {activeVotingItem.quotes.map((q, qIdx) => {
+                              const authorObj = q.authorId ? PARTICIPANTS.find((p) => p.id === q.authorId) || null : null;
+                              const canPick = Boolean(authorObj && !hasAlreadyVoted && authorObj.id !== voterId);
+                              const isPicked = Boolean(authorObj && selectedNominee === authorObj.id);
+                              return (
+                                <div
+                                  key={q.id || qIdx}
+                                  className="rounded-2xl border border-fuchsia-300/20 bg-obsidian/80 p-4 space-y-2.5"
+                                >
+                                  <p className="text-sm font-semibold text-white">"{q.text}"</p>
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-violet-200/80">
+                                      {authorObj ? (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-950/80 px-2.5 py-0.5 text-violet-100">
+                                          <span style={{ color: authorObj.accent }}>
+                                            <KamonIcon id={authorObj.id} className="h-3.5 w-3.5" />
+                                          </span>
+                                          {authorObj.name}
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/15 bg-violet-950/50 px-2.5 py-0.5 text-violet-200/70">
+                                          ? Anónimo
+                                        </span>
+                                      )}
+                                      {q.context && <span>· {q.context}</span>}
+                                    </div>
+
+                                    {authorObj && (
+                                      <button
+                                        type="button"
+                                        disabled={!canPick}
+                                        onClick={() => canPick && setSelectedNominee(authorObj.id)}
+                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                                          isPicked
+                                            ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                                            : canPick
+                                            ? 'bg-violet-500/20 text-lavenderMist border border-violet-300/25 hover:bg-violet-500/35'
+                                            : 'opacity-45 cursor-not-allowed border border-violet-300/15 text-violet-300/60'
+                                        }`}
+                                      >
+                                        {isPicked ? 'Autor seleccionado' : `Votar a ${authorObj.name}`}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       <form onSubmit={handleCastVote} className="grid gap-6 md:grid-cols-12 pt-2">
                         <div className="space-y-4 md:col-span-5">
                           <div>
@@ -3553,6 +3917,38 @@
                         </div>
 
                         <div>
+                          <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
+                            Tipo de categoría
+                          </label>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <button
+                              type="button"
+                              onClick={() => setNewCategoryType('nominees')}
+                              className={`rounded-xl border p-3 text-left transition ${
+                                newCategoryType === 'nominees'
+                                  ? 'border-violet-300 bg-violet-500/30 text-white'
+                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Nominados / Clips</p>
+                              <p className="text-[11px] opacity-80">Votan entre participantes y videos/clips.</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setNewCategoryType('quotes')}
+                              className={`rounded-xl border p-3 text-left transition ${
+                                newCategoryType === 'quotes'
+                                  ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Frases / Texto</p>
+                              <p className="text-[11px] opacity-80">Cargás frases o textos y asociás un nominado como autor.</p>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
                           <label className="block text-xs font-semibold text-violet-200/85 mb-1">
                             Descripción de la categoría
                           </label>
@@ -3590,11 +3986,20 @@
                           </div>
                         </div>
 
-                        <ClipEditorSection
-                          clips={newCategoryClips}
-                          onChangeClips={setNewCategoryClips}
-                          heading="Clips de la Nueva Categoría (si no usás subcategorías)"
-                        />
+                        {newCategoryType === 'quotes' ? (
+                          <QuoteEditorSection
+                            quotes={newCategoryQuotes}
+                            onChangeQuotes={setNewCategoryQuotes}
+                            allowedParticipantIds={newCategoryNominees}
+                            heading="Frases / Textos para Votar en esta Categoría"
+                          />
+                        ) : (
+                          <ClipEditorSection
+                            clips={newCategoryClips}
+                            onChangeClips={setNewCategoryClips}
+                            heading="Clips de la Nueva Categoría (si no usás subcategorías)"
+                          />
+                        )}
 
                         <SubcategoryManager
                           parentId=""
@@ -3702,11 +4107,47 @@
                                       </div>
                                     </div>
 
-                                    <ClipEditorSection
-                                      clips={editClips}
-                                      onChangeClips={setEditClips}
-                                      heading="Clips Directos de esta Categoría"
-                                    />
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditCategoryType('nominees')}
+                                        className={`rounded-xl border p-2.5 text-left transition ${
+                                          editCategoryType === 'nominees'
+                                            ? 'border-violet-300 bg-violet-500/30 text-white'
+                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                        }`}
+                                      >
+                                        <p className="text-xs font-bold">Nominados / Clips</p>
+                                        <p className="text-[10px] opacity-80">Votan entre participantes y videos/clips.</p>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditCategoryType('quotes')}
+                                        className={`rounded-xl border p-2.5 text-left transition ${
+                                          editCategoryType === 'quotes'
+                                            ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                        }`}
+                                      >
+                                        <p className="text-xs font-bold">Frases / Texto</p>
+                                        <p className="text-[10px] opacity-80">Cargás frases o textos y asociás un nominado como autor.</p>
+                                      </button>
+                                    </div>
+
+                                    {editCategoryType === 'quotes' ? (
+                                      <QuoteEditorSection
+                                        quotes={editQuotes}
+                                        onChangeQuotes={setEditQuotes}
+                                        allowedParticipantIds={editNominees}
+                                        heading="Frases / Textos de esta Categoría"
+                                      />
+                                    ) : (
+                                      <ClipEditorSection
+                                        clips={editClips}
+                                        onChangeClips={setEditClips}
+                                        heading="Clips Directos de esta Categoría"
+                                      />
+                                    )}
 
                                     <SubcategoryManager
                                       parentId={cat.id}
