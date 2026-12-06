@@ -1951,3 +1951,1472 @@
               />
               <input
                 type="text"
+                value={subJp}
+                onChange={(e) => setSubJp(e.target.value)}
+                placeholder="Kanji (ej. 小部門)"
+                className="rounded-xl border border-violet-300/25 bg-obsidian px-3 py-2 text-xs font-jp text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+              />
+            </div>
+
+            <input
+              type="text"
+              value={subDesc}
+              onChange={(e) => setSubDesc(e.target.value)}
+              placeholder="Descripción breve de la subcategoría..."
+              className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3 py-2 text-xs text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+            />
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-violet-200/80">
+                Nominados de la subcategoría ({subNominees.length} seleccionados, mín. 2):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {PARTICIPANTS.map((p) => {
+                  const active = subNominees.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleSubNominee(p.id)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs transition ${
+                        active
+                          ? 'border-fuchsia-300/60 bg-fuchsia-500/20 text-white'
+                          : 'border-violet-300/15 bg-obsidian/70 text-violet-300/65 hover:text-white'
+                      }`}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <QuoteEditorSection
+              quotes={subQuotes}
+              onChangeQuotes={setSubQuotes}
+              nomineeIds={subNominees}
+              label="Frases de la nueva subcategoría"
+            />
+
+            <ClipEditorSection
+              clips={subClips}
+              onChangeClips={setSubClips}
+              nomineeIds={subNominees}
+              label="Clips de la nueva subcategoría"
+            />
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleAddSubcategory}
+                disabled={!subTitle.trim() || subNominees.length < 2}
+                className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-purple-500 px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
+              >
+                + Añadir subcategoría
+              </button>
+            </div>
+          </div>
+
+          {(subcategories || []).length > 0 && (
+            <div className="space-y-3">
+              {subcategories.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="rounded-xl border border-violet-300/20 bg-obsidian/75 p-3.5 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-sm font-bold text-white">{sub.title}</span>
+                        <span className="font-jp text-xs text-sakuraSoft/80">{sub.jp}</span>
+                      </div>
+                      <p className="text-xs text-violet-200/70">{sub.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSubcategory(sub.id)}
+                      className="rounded-lg border border-rose-400/30 px-2.5 py-1 text-xs text-rose-200 hover:bg-rose-500/15"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+
+                  <QuoteEditorSection
+                    quotes={sub.quotes || []}
+                    onChangeQuotes={(nextQuotes) => handleUpdateSubQuotes(sub.id, nextQuotes)}
+                    nomineeIds={sub.nominees || parentNominees}
+                    label={`Frases en "${sub.title}"`}
+                  />
+
+                  <ClipEditorSection
+                    clips={sub.clips || []}
+                    onChangeClips={(nextClips) => handleUpdateSubClips(sub.id, nextClips)}
+                    nomineeIds={sub.nominees || parentNominees}
+                    label={`Clips en "${sub.title}"`}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function App() {
+      const [state, setState] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = sanitizeSharedState(JSON.parse(saved));
+            if (parsed) return parsed;
+          }
+        } catch {
+          // Ignorar errores de almacenamiento local
+        }
+        return DEFAULT_STATE;
+      });
+
+      const [activeTab, setActiveTab] = useState('categorias');
+      const [selectedNominee, setSelectedNominee] = useState('');
+      const [voterCode, setVoterCode] = useState('');
+      const [voteFeedback, setVoteFeedback] = useState(null);
+      const [cinemaItem, setCinemaItem] = useState(null);
+
+      const [adminUnlocked, setAdminUnlocked] = useState(false);
+      const [passInput, setPassInput] = useState('');
+      const [passError, setPassError] = useState('');
+
+      const [newCatTitle, setNewCatTitle] = useState('');
+      const [newCatJp, setNewCatJp] = useState('特別部門');
+      const [newCatDesc, setNewCatDesc] = useState('');
+      const [newCatNominees, setNewCatNominees] = useState(PARTICIPANTS.map((p) => p.id));
+      const [newCatClips, setNewCatClips] = useState([]);
+      const [newCatQuotes, setNewCatQuotes] = useState([]);
+      const [newCatSubcategories, setNewCatSubcategories] = useState([]);
+
+      const [editingCatId, setEditingCatId] = useState(null);
+      const [editCatTitle, setEditCatTitle] = useState('');
+      const [editCatJp, setEditCatJp] = useState('');
+      const [editCatDesc, setEditCatDesc] = useState('');
+      const [editCatNominees, setEditCatNominees] = useState([]);
+      const [editCatClips, setEditCatClips] = useState([]);
+      const [editCatQuotes, setEditCatQuotes] = useState([]);
+      const [editCatSubcategories, setEditCatSubcategories] = useState([]);
+
+      const [syncStatus, setSyncStatus] = useState('conectando');
+      const [revealSeqs, setRevealSeqs] = useState({});
+
+      const stateRef = useRef(state);
+      stateRef.current = state;
+
+      const isWritingRef = useRef(false);
+      const pendingRemoteRef = useRef(null);
+
+      const applyIncomingRemoteState = useCallback((remoteClean) => {
+        if (!remoteClean) return;
+        setState((prev) => {
+          const remoteUpdated = Number(remoteClean.updatedAt) || 0;
+          const localUpdated = Number(prev.updatedAt) || 0;
+
+          if (remoteUpdated === 0 && localUpdated > 0 && (prev.categories || []).length > 0) {
+            return prev;
+          }
+
+          if (remoteUpdated < localUpdated) {
+            return prev;
+          }
+
+          const merged = {
+            ...remoteClean,
+            categories: (remoteClean.categories || []).map((rCat) => {
+              const lCat = (prev.categories || []).find((c) => c.id === rCat.id);
+              const mergedClips = (rCat.clips || []).map((rClip) => {
+                const lClip = (lCat?.clips || []).find((c) => c.id === rClip.id);
+                if (!rClip.url && lClip?.url) {
+                  return { ...rClip, url: lClip.url, mediaId: lClip.mediaId || rClip.mediaId };
+                }
+                return rClip;
+              });
+
+              const mergedSubs = (rCat.subcategories || []).map((rSub) => {
+                const lSub = (lCat?.subcategories || []).find((s) => s.id === rSub.id);
+                const subClips = (rSub.clips || []).map((rClip) => {
+                  const lClip = (lSub?.clips || []).find((c) => c.id === rClip.id);
+                  if (!rClip.url && lClip?.url) {
+                    return { ...rClip, url: lClip.url, mediaId: lClip.mediaId || rClip.mediaId };
+                  }
+                  return rClip;
+                });
+                return {
+                  ...rSub,
+                  clips: subClips,
+                  quotes: Array.isArray(rSub.quotes) ? rSub.quotes : (lSub?.quotes || []),
+                };
+              });
+
+              return {
+                ...rCat,
+                clips: mergedClips,
+                quotes: Array.isArray(rCat.quotes) ? rCat.quotes : (lCat?.quotes || []),
+                subcategories: mergedSubs,
+              };
+            }),
+          };
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // Ignorar
+          }
+          return merged;
+        });
+      }, []);
+
+      const commitState = useCallback(async (updater) => {
+        isWritingRef.current = true;
+        setSyncStatus('guardando');
+
+        let nextStateToPush = null;
+        setState((prev) => {
+          const draft = typeof updater === 'function' ? updater(prev) : updater;
+          const sanitized = sanitizeSharedState({
+            ...draft,
+            updatedAt: Date.now(),
+          }) || {
+            ...prev,
+            updatedAt: Date.now(),
+          };
+          nextStateToPush = sanitized;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+          } catch {
+            // Ignorar
+          }
+          return sanitized;
+        });
+
+        await new Promise((r) => setTimeout(r, 0));
+
+        try {
+          if (nextStateToPush) {
+            await pushRemoteState(nextStateToPush);
+          }
+          setSyncStatus('sincronizado');
+        } catch {
+          setSyncStatus('error');
+        } finally {
+          isWritingRef.current = false;
+          if (pendingRemoteRef.current) {
+            const queued = pendingRemoteRef.current;
+            pendingRemoteRef.current = null;
+            applyIncomingRemoteState(queued);
+          }
+        }
+      }, [applyIncomingRemoteState]);
+
+      useEffect(() => {
+        let cancelled = false;
+
+        async function pullLatest() {
+          try {
+            const remoteClean = await fetchRemoteState();
+            if (cancelled) return;
+
+            if (remoteClean) {
+              if (isWritingRef.current) {
+                pendingRemoteRef.current = remoteClean;
+              } else {
+                applyIncomingRemoteState(remoteClean);
+              }
+              setSyncStatus('sincronizado');
+            } else {
+              const localCurrent = stateRef.current;
+              if ((localCurrent.categories || []).length > 0) {
+                await pushRemoteState(localCurrent);
+              }
+              if (!cancelled) setSyncStatus('sincronizado');
+            }
+          } catch {
+            if (!cancelled) setSyncStatus('error');
+          }
+        }
+
+        pullLatest();
+        const interval = setInterval(pullLatest, 2500);
+
+        function handleVisibility() {
+          if (document.visibilityState === 'visible') {
+            pullLatest();
+          }
+        }
+        document.addEventListener('visibilitychange', handleVisibility);
+
+        return () => {
+          cancelled = true;
+          clearInterval(interval);
+          document.removeEventListener('visibilitychange', handleVisibility);
+        };
+      }, [applyIncomingRemoteState]);
+
+      const votingTargets = useMemo(
+        () => buildVotingTargets(state.categories || []),
+        [state.categories]
+      );
+
+      const activeCategory = useMemo(() => {
+        const cats = state.categories || [];
+        if (!cats.length) return null;
+        return cats.find((c) => c.id === state.activeCategoryId) || cats[0];
+      }, [state.categories, state.activeCategoryId]);
+
+      const activeSubcategory = useMemo(() => {
+        if (!activeCategory || !Array.isArray(activeCategory.subcategories) || activeCategory.subcategories.length === 0) {
+          return null;
+        }
+        return (
+          activeCategory.subcategories.find((s) => s.id === state.activeSubcategoryId) ||
+          activeCategory.subcategories[0]
+        );
+      }, [activeCategory, state.activeSubcategoryId]);
+
+      const activeVotingTarget = useMemo(() => {
+        if (!votingTargets.length) return null;
+        if (activeCategory) {
+          if (activeSubcategory) {
+            const foundSub = votingTargets.find(
+              (t) => t.categoryId === activeCategory.id && t.subcategoryId === activeSubcategory.id
+            );
+            if (foundSub) return foundSub;
+          }
+          const foundCat = votingTargets.find((t) => t.categoryId === activeCategory.id);
+          if (foundCat) return foundCat;
+        }
+        return votingTargets[0];
+      }, [votingTargets, activeCategory, activeSubcategory]);
+
+      const activePhaseObj = useMemo(
+        () => PHASES.find((p) => p.id === state.phase) || PHASES[1],
+        [state.phase]
+      );
+
+      const totalVotesCount = useMemo(() => {
+        let sum = 0;
+        const votesByCat = state.votesByCategory || {};
+        for (const target of votingTargets) {
+          const catVotes = votesByCat[target.key] || (target.subcategoryId ? {} : (votesByCat[target.categoryId] || {}));
+          for (const v of Object.values(catVotes)) {
+            sum += Number(v) || 0;
+          }
+        }
+        return sum;
+      }, [state.votesByCategory, votingTargets]);
+
+      const currentVotesMap = useMemo(() => {
+        if (!activeVotingTarget) return {};
+        const byKey = state.votesByCategory?.[activeVotingTarget.key];
+        if (byKey && typeof byKey === 'object') return byKey;
+        if (!activeVotingTarget.subcategoryId) {
+          const byCat = state.votesByCategory?.[activeVotingTarget.categoryId];
+          if (byCat && typeof byCat === 'object') return byCat;
+        }
+        return {};
+      }, [state.votesByCategory, activeVotingTarget]);
+
+      const totalVotesInActiveCategory = useMemo(() => {
+        return Object.values(currentVotesMap).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      }, [currentVotesMap]);
+
+      function handleSelectCategory(catId, preferredSubId = '') {
+        const targetCat = (state.categories || []).find((c) => c.id === catId);
+        const firstSubId = targetCat && Array.isArray(targetCat.subcategories) && targetCat.subcategories.length > 0
+          ? (preferredSubId && targetCat.subcategories.some((s) => s.id === preferredSubId)
+            ? preferredSubId
+            : targetCat.subcategories[0].id)
+          : '';
+        setSelectedNominee('');
+        setVoteFeedback(null);
+        commitState((prev) => ({
+          ...prev,
+          activeCategoryId: catId,
+          activeSubcategoryId: firstSubId,
+        }));
+      }
+
+      function handleSelectSubcategory(subId) {
+        if (!activeCategory) return;
+        setSelectedNominee('');
+        setVoteFeedback(null);
+        commitState((prev) => ({
+          ...prev,
+          activeCategoryId: activeCategory.id,
+          activeSubcategoryId: subId,
+        }));
+      }
+
+      function handleVoteSubmit(e) {
+        e.preventDefault();
+        setVoteFeedback(null);
+
+        if (!activeVotingTarget) {
+          setVoteFeedback({ type: 'error', text: 'Aún no hay categorías creadas para votar.' });
+          return;
+        }
+
+        if (state.phase !== 'votacion') {
+          setVoteFeedback({
+            type: 'error',
+            text: `Las votaciones están cerradas en la fase "${activePhaseObj.label}".`,
+          });
+          return;
+        }
+
+        if (!selectedNominee) {
+          setVoteFeedback({ type: 'error', text: 'Selecciona a un nominado antes de emitir tu voto.' });
+          return;
+        }
+
+        const cleanCode = voterCode.trim().toUpperCase();
+        if (!cleanCode) {
+          setVoteFeedback({ type: 'error', text: 'Ingresa tu código de votante para registrar el voto.' });
+          return;
+        }
+
+        const targetKey = activeVotingTarget.key;
+        const usedInTarget = state.usedTokens?.[targetKey] || state.usedTokens?.[activeVotingTarget.categoryId] || {};
+        if (usedInTarget[cleanCode]) {
+          setVoteFeedback({
+            type: 'error',
+            text: `El código "${cleanCode}" ya fue utilizado en "${activeVotingTarget.fullLabel}".`,
+          });
+          return;
+        }
+
+        commitState((prev) => {
+          const prevVotes = prev.votesByCategory?.[targetKey] || {};
+          const prevCount = Number(prevVotes[selectedNominee]) || 0;
+          const prevUsed = prev.usedTokens?.[targetKey] || {};
+
+          return {
+            ...prev,
+            votesByCategory: {
+              ...(prev.votesByCategory || {}),
+              [targetKey]: {
+                ...prevVotes,
+                [selectedNominee]: prevCount + 1,
+              },
+            },
+            usedTokens: {
+              ...(prev.usedTokens || {}),
+              [targetKey]: {
+                ...prevUsed,
+                [cleanCode]: true,
+              },
+            },
+          };
+        });
+
+        const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
+        setVoteFeedback({
+          type: 'success',
+          text: `¡Voto registrado para ${nomineeObj?.name || selectedNominee} en ${activeVotingTarget.fullLabel}!`,
+        });
+        setVoterCode('');
+      }
+
+      function toggleNewCatNominee(id) {
+        setNewCatNominees((prev) =>
+          prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+      }
+
+      function handleCreateCategory(e) {
+        e.preventDefault();
+        if (!newCatTitle.trim()) return;
+        if (newCatNominees.length < 2) return;
+
+        const id = `cat-${Date.now()}`;
+        const created = {
+          id,
+          title: newCatTitle.trim(),
+          jp: (newCatJp || '特別部門').trim(),
+          description: newCatDesc.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
+          nominees: newCatNominees,
+          clips: newCatClips,
+          quotes: newCatQuotes,
+          subcategories: newCatSubcategories,
+        };
+
+        const firstSubId = created.subcategories.length > 0 ? created.subcategories[0].id : '';
+
+        commitState((prev) => ({
+          ...prev,
+          activeCategoryId: id,
+          activeSubcategoryId: firstSubId,
+          categories: [...(prev.categories || []), created],
+        }));
+
+        setNewCatTitle('');
+        setNewCatDesc('');
+        setNewCatClips([]);
+        setNewCatQuotes([]);
+        setNewCatSubcategories([]);
+        setNewCatNominees(PARTICIPANTS.map((p) => p.id));
+      }
+
+      function startEditingCategory(cat) {
+        setEditingCatId(cat.id);
+        setEditCatTitle(cat.title);
+        setEditCatJp(cat.jp || '特別部門');
+        setEditCatDesc(cat.description || '');
+        setEditCatNominees(Array.isArray(cat.nominees) ? cat.nominees : PARTICIPANTS.map((p) => p.id));
+        setEditCatClips(Array.isArray(cat.clips) ? cat.clips : []);
+        setEditCatQuotes(Array.isArray(cat.quotes) ? cat.quotes : []);
+        setEditCatSubcategories(Array.isArray(cat.subcategories) ? cat.subcategories : []);
+      }
+
+      function toggleEditCatNominee(id) {
+        setEditCatNominees((prev) =>
+          prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+      }
+
+      function handleSaveCategoryEdit(e) {
+        e.preventDefault();
+        if (!editingCatId || !editCatTitle.trim() || editCatNominees.length < 2) return;
+
+        commitState((prev) => ({
+          ...prev,
+          categories: (prev.categories || []).map((c) =>
+            c.id === editingCatId
+              ? {
+                  ...c,
+                  title: editCatTitle.trim(),
+                  jp: (editCatJp || '特別部門').trim(),
+                  description: editCatDesc.trim(),
+                  nominees: editCatNominees,
+                  clips: editCatClips,
+                  quotes: editCatQuotes,
+                  subcategories: editCatSubcategories,
+                }
+              : c
+          ),
+        }));
+
+        setEditingCatId(null);
+      }
+
+      function handleDeleteCategory(catId) {
+        commitState((prev) => {
+          const remaining = (prev.categories || []).filter((c) => c.id !== catId);
+          const nextActive = prev.activeCategoryId === catId ? (remaining[0]?.id || '') : prev.activeCategoryId;
+          const nextCatObj = remaining.find((c) => c.id === nextActive);
+          const nextSubId = nextCatObj && Array.isArray(nextCatObj.subcategories) && nextCatObj.subcategories.length > 0
+            ? nextCatObj.subcategories[0].id
+            : '';
+          return {
+            ...prev,
+            categories: remaining,
+            activeCategoryId: nextActive,
+            activeSubcategoryId: nextSubId,
+          };
+        });
+      }
+
+      function handleToggleReveal(targetKey) {
+        const nextRevealed = !Boolean(state.revealedWinners?.[targetKey]);
+        if (nextRevealed) {
+          setRevealSeqs((prev) => ({
+            ...prev,
+            [targetKey]: (prev[targetKey] || 0) + 1,
+          }));
+        }
+        commitState((prev) => ({
+          ...prev,
+          revealedWinners: {
+            ...(prev.revealedWinners || {}),
+            [targetKey]: nextRevealed,
+          },
+        }));
+      }
+
+      function handleResetVotes() {
+        commitState((prev) => ({
+          ...prev,
+          votesByCategory: {},
+          usedTokens: {},
+          revealedWinners: {},
+        }));
+        setVoteFeedback({ type: 'success', text: 'Conteo de votos y códigos reiniciados.' });
+      }
+
+      function handleUnlockAdmin(e) {
+        e.preventDefault();
+        if (passInput.trim() === ADMIN_PASSCODE) {
+          setAdminUnlocked(true);
+          setPassError('');
+          setPassInput('');
+        } else {
+          setPassError('Clave de administración incorrecta.');
+        }
+      }
+
+      const displayedQuotes = activeSubcategory
+        ? (activeSubcategory.quotes || [])
+        : (activeCategory?.quotes || []);
+
+      const displayedClips = activeSubcategory
+        ? (activeSubcategory.clips || [])
+        : (activeCategory?.clips || []);
+
+      return (
+        <div className="relative min-h-screen overflow-x-hidden">
+          <StageBackground />
+
+          <div className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+            <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-300/15 bg-obsidian/75 backdrop-blur-md px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="font-display text-sm sm:text-base font-bold tracking-widest text-white">
+                  NOVA AOMORI
+                </span>
+                <span className="hidden sm:inline text-xs text-violet-300/60">|</span>
+                <span className="hidden sm:inline font-jp text-xs text-sakuraSoft/80">
+                  2026 授賞式
+                </span>
+              </div>
+
+              <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {[
+                  { id: 'categorias', label: 'Categorías' },
+                  { id: 'votaciones', label: 'Votaciones' },
+                  { id: 'resultados', label: 'Ceremonia y Ganadores' },
+                  { id: 'admin', label: 'Admin' },
+                ].map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
+                        active
+                          ? 'bg-gradient-to-r from-purple-500/80 to-fuchsia-500/80 text-white shadow'
+                          : 'text-violet-200/75 hover:bg-violet-900/40 hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="flex items-center gap-2 text-xs">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    syncStatus === 'sincronizado'
+                      ? 'bg-emerald-400'
+                      : syncStatus === 'guardando' || syncStatus === 'conectando'
+                      ? 'bg-amber-300 animate-pulse'
+                      : 'bg-rose-400'
+                  }`}
+                />
+                <span className="text-violet-200/75 capitalize">{syncStatus}</span>
+              </div>
+            </header>
+
+            <SakuraTreeHero
+              activePhaseLabel={activePhaseObj.label}
+              activeCategoryTitle={activeVotingTarget?.fullLabel || activeCategory?.title}
+              totalVotesCount={totalVotesCount}
+            />
+
+            {activeTab === 'categorias' && (
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="font-jp text-xs text-sakuraSoft/80">部門一覧</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                      Categorías Oficiales
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('votaciones')}
+                    className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-4 py-2 text-xs sm:text-sm font-medium text-lavenderMist hover:border-violet-200/60 hover:text-white transition"
+                  >
+                    Ir a votar →
+                  </button>
+                </div>
+
+                {(state.categories || []).length === 0 ? (
+                  <div className="rounded-3xl border border-violet-300/20 bg-violetNight/75 p-8 text-center space-y-3">
+                    <p className="font-display text-xl font-bold text-white">
+                      Aún no hay categorías creadas
+                    </p>
+                    <p className="text-sm text-violet-200/75 max-w-lg mx-auto">
+                      Ve a la pestaña <strong>Admin</strong> para crear las categorías, frases, subcategorías y clips de la gala Nova Aomori 2026.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('admin')}
+                      className="mt-2 inline-flex items-center rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-4 py-2 text-xs font-semibold text-white hover:brightness-110 transition"
+                    >
+                      Abrir panel Admin
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {(state.categories || []).map((cat) => {
+                        const isSelected = activeCategory?.id === cat.id;
+                        const subCount = Array.isArray(cat.subcategories) ? cat.subcategories.length : 0;
+                        const quoteCount = (cat.quotes || []).length + (cat.subcategories || []).reduce((acc, s) => acc + (s.quotes || []).length, 0);
+                        return (
+                          <div
+                            key={cat.id}
+                            onClick={() => handleSelectCategory(cat.id)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') handleSelectCategory(cat.id);
+                            }}
+                            className={`cursor-pointer rounded-2xl border p-5 transition ${
+                              isSelected
+                                ? 'border-fuchsia-300/60 bg-violet-900/45 shadow-lg shadow-purple-950/60'
+                                : 'border-violet-300/15 bg-violetNight/70 hover:border-violet-300/35 hover:bg-violet-900/25'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-jp text-xs text-sakuraSoft/80">{cat.jp || '特別部門'}</span>
+                              <div className="flex items-center gap-1.5">
+                                {quoteCount > 0 && (
+                                  <span className="rounded-full bg-fuchsia-950/80 border border-fuchsia-300/25 px-2.5 py-0.5 text-[11px] text-sakuraSoft">
+                                    {quoteCount} {quoteCount === 1 ? 'frase' : 'frases'}
+                                  </span>
+                                )}
+                                {subCount > 0 && (
+                                  <span className="rounded-full bg-violet-950/90 px-2.5 py-0.5 text-[11px] text-lavenderMist">
+                                    {subCount} subcat.
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <h3 className="mt-2 font-display text-lg font-bold text-white">{cat.title}</h3>
+                            <p className="mt-1.5 text-xs sm:text-sm text-violet-200/75 line-clamp-2">
+                              {cat.description}
+                            </p>
+                            <div className="mt-4 flex items-center justify-between text-xs text-lavenderMist/80">
+                              <span>{(cat.nominees || []).length} nominados</span>
+                              <span>{isSelected ? 'Seleccionada' : 'Ver detalle →'}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {activeCategory && (
+                      <div className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-5">
+                        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-violet-300/15 pb-4">
+                          <div>
+                            <span className="font-jp text-xs text-sakuraSoft/80">{activeCategory.jp}</span>
+                            <h3 className="font-display text-2xl font-bold text-white">{activeCategory.title}</h3>
+                            <p className="mt-1 text-sm text-violet-200/80">{activeCategory.description}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('votaciones')}
+                            className="rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:brightness-110 transition"
+                          >
+                            Votar en esta categoría
+                          </button>
+                        </div>
+
+                        {Array.isArray(activeCategory.subcategories) && activeCategory.subcategories.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                              Subcategorías de {activeCategory.title}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {activeCategory.subcategories.map((sub) => {
+                                const selected = activeSubcategory?.id === sub.id;
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => handleSelectSubcategory(sub.id)}
+                                    className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
+                                      selected
+                                        ? 'border-fuchsia-300/70 bg-fuchsia-500/25 text-white'
+                                        : 'border-violet-300/20 bg-obsidian/70 text-violet-200/80 hover:border-violet-300/40 hover:text-white'
+                                    }`}
+                                  >
+                                    {sub.title}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {activeSubcategory && (
+                              <p className="text-xs text-violet-200/75 pt-1">
+                                <strong className="text-white">{activeSubcategory.title}:</strong> {activeSubcategory.description}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        <div>
+                          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                            Nominados en {activeSubcategory ? activeSubcategory.title : activeCategory.title}
+                          </p>
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {((activeSubcategory?.nominees || activeCategory.nominees) || []).map((nomId) => {
+                              const p = PARTICIPANTS.find((item) => item.id === nomId);
+                              if (!p) return null;
+                              return (
+                                <div
+                                  key={p.id}
+                                  className="flex items-center gap-3 rounded-2xl border border-violet-300/15 bg-obsidian/65 p-3"
+                                >
+                                  <div
+                                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-950/80"
+                                    style={{ color: p.accent }}
+                                  >
+                                    <KamonIcon id={p.id} className="w-10 h-10" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-display text-sm font-bold text-white">{p.name}</p>
+                                    <p className="truncate text-xs text-violet-300/75">{p.titleJp}</p>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {displayedQuotes.length > 0 && (
+                          <div className="space-y-3">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                              Frases ({displayedQuotes.length})
+                            </p>
+                            <div className="grid gap-3 md:grid-cols-2">
+                              {displayedQuotes.map((q, idx) => (
+                                <QuoteCard
+                                  key={q.id}
+                                  quote={q}
+                                  index={idx}
+                                  onSelectNominee={(nomId) => {
+                                    setSelectedNominee(nomId);
+                                    setActiveTab('votaciones');
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {displayedClips.length > 0 && (
+                          <div className="space-y-3">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                              Clips ({displayedClips.length})
+                            </p>
+                            <div className="grid gap-4 md:grid-cols-2">
+                              {displayedClips.map((clip, idx) => (
+                                <ClipPlayerCard
+                                  key={clip.id}
+                                  clip={clip}
+                                  index={idx}
+                                  onOpenCinema={setCinemaItem}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+
+            {activeTab === 'votaciones' && (
+              <section className="grid gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-7 rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-jp text-xs text-sakuraSoft/80">投票所</p>
+                      <h2 className="font-display text-2xl font-bold text-white">Emitir Voto</h2>
+                    </div>
+                    <span className="rounded-full border border-violet-300/25 bg-obsidian/70 px-3 py-1 text-xs text-lavenderMist">
+                      Fase: {activePhaseObj.label}
+                    </span>
+                  </div>
+
+                  {votingTargets.length === 0 ? (
+                    <div className="rounded-2xl border border-violet-300/15 bg-obsidian/60 p-6 text-center space-y-2">
+                      <p className="font-display text-base font-bold text-white">No hay categorías disponibles aún</p>
+                      <p className="text-xs text-violet-200/75">
+                        Crea al menos una categoría en la pestaña <strong>Admin</strong> para habilitar las votaciones.
+                      </p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleVoteSubmit} className="space-y-5">
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-lavenderMist mb-2">
+                          1. Selecciona categoría o subcategoría
+                        </label>
+                        <select
+                          value={activeVotingTarget?.key || ''}
+                          onChange={(e) => {
+                            const chosen = votingTargets.find((t) => t.key === e.target.value);
+                            if (chosen) {
+                              handleSelectCategory(chosen.categoryId, chosen.subcategoryId);
+                            }
+                          }}
+                          className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-lavenderMist focus:outline-none"
+                        >
+                          {votingTargets.map((t) => (
+                            <option key={t.key} value={t.key}>
+                              {t.fullLabel}
+                            </option>
+                          ))}
+                        </select>
+                        {activeVotingTarget?.description && (
+                          <p className="mt-1.5 text-xs text-violet-200/75">
+                            {activeVotingTarget.description}
+                          </p>
+                        )}
+                      </div>
+
+                      {(activeVotingTarget?.quotes || []).length > 0 && (
+                        <div className="space-y-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                            Frases de referencia
+                          </label>
+                          <div className="grid gap-2.5 sm:grid-cols-2">
+                            {activeVotingTarget.quotes.map((q, idx) => (
+                              <QuoteCard
+                                key={q.id}
+                                quote={q}
+                                index={idx}
+                                compact
+                                onSelectNominee={(nomId) => setSelectedNominee(nomId)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-lavenderMist mb-2">
+                          2. Elige a tu nominado
+                        </label>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {(activeVotingTarget?.nominees || []).map((nomId) => {
+                            const p = PARTICIPANTS.find((item) => item.id === nomId);
+                            if (!p) return null;
+                            const isPicked = selectedNominee === p.id;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setSelectedNominee(p.id)}
+                                className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
+                                  isPicked
+                                    ? 'border-fuchsia-300 bg-fuchsia-500/20 shadow-md'
+                                    : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/40'
+                                }`}
+                              >
+                                <div
+                                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-950/80"
+                                  style={{ color: p.accent }}
+                                >
+                                  <KamonIcon id={p.id} className="w-10 h-10" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate font-display text-sm font-bold text-white">{p.name}</p>
+                                  <p className="truncate text-xs text-violet-300/75">{p.titleJp}</p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-lavenderMist mb-2">
+                          3. Tu código de votante (1 voto por código en esta categoría)
+                        </label>
+                        <input
+                          type="text"
+                          value={voterCode}
+                          onChange={(e) => setVoterCode(e.target.value)}
+                          placeholder="Ej. AOMORI-01"
+                          className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+                        />
+                      </div>
+
+                      {voteFeedback && (
+                        <div
+                          className={`rounded-xl border px-4 py-3 text-xs sm:text-sm ${
+                            voteFeedback.type === 'success'
+                              ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
+                              : 'border-rose-400/40 bg-rose-950/40 text-rose-200'
+                          }`}
+                        >
+                          {voteFeedback.text}
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        className="w-full rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-purple-600 px-5 py-3 text-sm font-bold text-white shadow-lg hover:brightness-110 transition"
+                      >
+                        Confirmar voto en {activeVotingTarget?.title || 'categoría'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                <div className="lg:col-span-5 space-y-6">
+                  <div className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-lg font-bold text-white">Conteo en {activeVotingTarget?.title || 'Categoría'}</h3>
+                      <span className="text-xs text-violet-300/75">{totalVotesInActiveCategory} votos</span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {(activeVotingTarget?.nominees || []).map((nomId) => {
+                        const p = PARTICIPANTS.find((item) => item.id === nomId);
+                        if (!p) return null;
+                        const count = Number(currentVotesMap[p.id]) || 0;
+                        const pct = totalVotesInActiveCategory > 0 ? Math.round((count / totalVotesInActiveCategory) * 100) : 0;
+
+                        return (
+                          <div key={p.id} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-white">{p.name}</span>
+                              <span className="text-lavenderMist">{count} votos ({pct}%)</span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-obsidian">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-purple-400 to-fuchsia-400 transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {(activeVotingTarget?.clips || []).length > 0 && (
+                    <div className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-3">
+                      <h3 className="font-display text-lg font-bold text-white">Clips de referencia</h3>
+                      <div className="space-y-3">
+                        {activeVotingTarget.clips.map((clip, idx) => (
+                          <ClipPlayerCard
+                            key={clip.id}
+                            clip={clip}
+                            index={idx}
+                            compact
+                            onOpenCinema={setCinemaItem}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {activeTab === 'resultados' && (
+              <section className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="font-jp text-xs text-sakuraSoft/80">結果発表</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                      Ceremonia y Ganadores
+                    </h2>
+                  </div>
+                  <span className="rounded-full border border-violet-300/25 bg-violetNight/80 px-3.5 py-1 text-xs text-lavenderMist">
+                    Fase actual: {activePhaseObj.label}
+                  </span>
+                </div>
+
+                {votingTargets.length === 0 ? (
+                  <div className="rounded-3xl border border-violet-300/20 bg-violetNight/75 p-8 text-center">
+                    <p className="font-display text-lg font-bold text-white">No hay categorías para mostrar resultados</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-5 md:grid-cols-2">
+                    {votingTargets.map((targetItem) => {
+                      const votesMap =
+                        state.votesByCategory?.[targetItem.key] ||
+                        (!targetItem.subcategoryId ? state.votesByCategory?.[targetItem.categoryId] : {}) ||
+                        {};
+                      let leaderId = '';
+                      let maxVotes = -1;
+                      for (const nomId of targetItem.nominees || []) {
+                        const v = Number(votesMap[nomId]) || 0;
+                        if (v > maxVotes) {
+                          maxVotes = v;
+                          leaderId = nomId;
+                        }
+                      }
+                      const winnerObj = PARTICIPANTS.find((p) => p.id === leaderId) || null;
+                      const totalVotes = Object.values(votesMap).reduce((a, b) => a + (Number(b) || 0), 0);
+                      const isRevealed = Boolean(state.revealedWinners?.[targetItem.key]);
+
+                      return (
+                        <WinnerGalaCard
+                          key={targetItem.key}
+                          targetItem={targetItem}
+                          winnerObj={winnerObj}
+                          votes={Math.max(0, maxVotes)}
+                          totalVotes={totalVotes}
+                          isRevealed={isRevealed}
+                          onToggleReveal={() => handleToggleReveal(targetItem.key)}
+                          revealSeq={revealSeqs[targetItem.key] || 0}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {activeTab === 'admin' && (
+              <section className="space-y-6">
+                {!adminUnlocked ? (
+                  <div className="mx-auto max-w-md rounded-3xl border border-violet-300/20 bg-violetNight/85 p-6 space-y-4">
+                    <div>
+                      <p className="font-jp text-xs text-sakuraSoft/80">管理者パネル</p>
+                      <h2 className="font-display text-2xl font-bold text-white">Acceso de Administración</h2>
+                      <p className="mt-1 text-xs text-violet-200/75">
+                        Ingresa la clave de organizador para gestionar fases, categorías, frases, subcategorías, clips y votos.
+                      </p>
+                    </div>
+
+                    <form onSubmit={handleUnlockAdmin} className="space-y-3">
+                      <input
+                        type="password"
+                        value={passInput}
+                        onChange={(e) => setPassInput(e.target.value)}
+                        placeholder="Clave de admin"
+                        className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-lavenderMist focus:outline-none"
+                      />
+                      {passError && <p className="text-xs text-rose-300">{passError}</p>}
+                      <button
+                        type="submit"
+                        className="w-full rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110 transition"
+                      >
+                        Entrar al panel
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <>
+                    <div className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h2 className="font-display text-xl font-bold text-white">Fase de la Gala y Acciones</h2>
+                          <p className="text-xs text-violet-200/75">
+                            Cambia la etapa visible para todos los asistentes en tiempo real.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleResetVotes}
+                          className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50 transition"
+                        >
+                          Reiniciar todos los votos
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {PHASES.map((ph) => {
+                          const active = state.phase === ph.id;
+                          return (
+                            <button
+                              key={ph.id}
+                              type="button"
+                              onClick={() => commitState((prev) => ({ ...prev, phase: ph.id }))}
+                              className={`rounded-xl border px-4 py-2 text-xs sm:text-sm font-medium transition ${
+                                active
+                                  ? 'border-fuchsia-300 bg-fuchsia-500/25 text-white'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/80 hover:border-violet-300/40'
+                              }`}
+                            >
+                              {ph.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={handleCreateCategory}
+                      className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-4"
+                    >
+                      <h3 className="font-display text-xl font-bold text-white">Crear Nueva Categoría</h3>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <input
+                          type="text"
+                          value={newCatTitle}
+                          onChange={(e) => setNewCatTitle(e.target.value)}
+                          placeholder="Nombre de la categoría"
+                          className="sm:col-span-2 rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={newCatJp}
+                          onChange={(e) => setNewCatJp(e.target.value)}
+                          placeholder="Título japonés (ej. 特別部門)"
+                          className="rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm font-jp text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+                        />
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={newCatDesc}
+                        onChange={(e) => setNewCatDesc(e.target.value)}
+                        placeholder="Descripción de la categoría..."
+                        className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-300/40 focus:border-lavenderMist focus:outline-none"
+                      />
+
+                      <div>
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-lavenderMist">
+                          Nominados ({newCatNominees.length} seleccionados — mínimo 2)
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {PARTICIPANTS.map((p) => {
+                            const checked = newCatNominees.includes(p.id);
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => toggleNewCatNominee(p.id)}
+                                className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                                  checked
+                                    ? 'border-fuchsia-300/70 bg-fuchsia-500/20 text-white'
+                                    : 'border-violet-300/15 bg-obsidian/70 text-violet-300/70'
+                                }`}
+                              >
+                                {p.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <QuoteEditorSection
+                        quotes={newCatQuotes}
+                        onChangeQuotes={setNewCatQuotes}
+                        nomineeIds={newCatNominees}
+                        label="Frases de la categoría"
+                      />
+
+                      <ClipEditorSection
+                        clips={newCatClips}
+                        onChangeClips={setNewCatClips}
+                        nomineeIds={newCatNominees}
+                        label="Clips de la categoría"
+                      />
+
+                      <SubcategoryManager
+                        subcategories={newCatSubcategories}
+                        onChangeSubcategories={setNewCatSubcategories}
+                        parentNominees={newCatNominees}
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={!newCatTitle.trim() || newCatNominees.length < 2}
+                        className="rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-500 px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-40 transition"
+                      >
+                        Guardar categoría
+                      </button>
+                    </form>
+
+                    <div className="rounded-3xl border border-violet-300/20 bg-violetNight/80 p-6 space-y-4">
+                      <h3 className="font-display text-xl font-bold text-white">
+                        Categorías Existentes ({(state.categories || []).length})
+                      </h3>
+
+                      {(state.categories || []).length === 0 ? (
+                        <p className="text-sm text-violet-200/75">Todavía no has creado categorías.</p>
+                      ) : (
+                        <div className="space-y-4">
+                          {(state.categories || []).map((cat) => {
+                            const isEditing = editingCatId === cat.id;
+                            return (
+                              <div
+                                key={cat.id}
+                                className="rounded-2xl border border-violet-300/15 bg-obsidian/65 p-4 space-y-3"
+                              >
+                                {isEditing ? (
+                                  <form onSubmit={handleSaveCategoryEdit} className="space-y-3">
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                      <input
+                                        type="text"
+                                        value={editCatTitle}
+                                        onChange={(e) => setEditCatTitle(e.target.value)}
+                                        className="sm:col-span-2 rounded-xl border border-violet-300/25 bg-obsidian px-3 py-2 text-sm text-white"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={editCatJp}
+                                        onChange={(e) => setEditCatJp(e.target.value)}
+                                        className="rounded-xl border border-violet-300/25 bg-obsidian px-3 py-2 text-sm font-jp text-white"
+                                      />
+                                    </div>
+                                    <textarea
+                                      rows={2}
+                                      value={editCatDesc}
+                                      onChange={(e) => setEditCatDesc(e.target.value)}
+                                      className="w-full rounded-xl border border-violet-300/25 bg-obsidian px-3 py-2 text-sm text-white"
+                                    />
+                                    <div className="flex flex-wrap gap-2">
+                                      {PARTICIPANTS.map((p) => {
+                                        const checked = editCatNominees.includes(p.id);
+                                        return (
+                                          <button
+                                            key={p.id}
+                                            type="button"
+                                            onClick={() => toggleEditCatNominee(p.id)}
+                                            className={`rounded-xl border px-3 py-1 text-xs ${
+                                              checked
+                                                ? 'border-fuchsia-300/70 bg-fuchsia-500/20 text-white'
+                                                : 'border-violet-300/15 bg-obsidian/70 text-violet-300/70'
+                                            }`}
+                                          >
+                                            {p.name}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+
+                                    <QuoteEditorSection
+                                      quotes={editCatQuotes}
+                                      onChangeQuotes={setEditCatQuotes}
+                                      nomineeIds={editCatNominees}
+                                      label="Frases de la categoría"
+                                    />
+
+                                    <ClipEditorSection
+                                      clips={editCatClips}
+                                      onChangeClips={setEditCatClips}
+                                      nomineeIds={editCatNominees}
+                                      label="Clips de la categoría"
+                                      onSyncNow={(updatedClips) => {
+                                        commitState((prev) => ({
+                                          ...prev,
+                                          categories: (prev.categories || []).map((item) =>
+                                            item.id === cat.id ? { ...item, clips: updatedClips } : item
+                                          ),
+                                        }));
+                                      }}
+                                    />
+
+                                    <SubcategoryManager
+                                      subcategories={editCatSubcategories}
+                                      onChangeSubcategories={setEditCatSubcategories}
+                                      parentNominees={editCatNominees}
+                                      onSyncNow={(updatedSubs) => {
+                                        commitState((prev) => ({
+                                          ...prev,
+                                          categories: (prev.categories || []).map((item) =>
+                                            item.id === cat.id ? { ...item, subcategories: updatedSubs } : item
+                                          ),
+                                        }));
+                                      }}
+                                    />
+
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="submit"
+                                        className="rounded-xl bg-emerald-500/80 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                                      >
+                                        Guardar cambios
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingCatId(null)}
+                                        className="rounded-xl border border-violet-300/25 px-4 py-1.5 text-xs text-violet-200"
+                                      >
+                                        Cancelar
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <div className="space-y-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <h4 className="font-display text-base font-bold text-white">{cat.title}</h4>
+                                          <span className="font-jp text-xs text-sakuraSoft/80">{cat.jp}</span>
+                                        </div>
+                                        <p className="text-xs text-violet-200/75 mt-0.5">{cat.description}</p>
+                                        <p className="text-[11px] text-lavenderMist/80 mt-1">
+                                          {(cat.nominees || []).length} nominados · {(cat.quotes || []).length} frases · {(cat.clips || []).length} clips · {(cat.subcategories || []).length} subcategorías
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => startEditingCategory(cat)}
+                                          className="rounded-xl border border-violet-300/25 px-3 py-1.5 text-xs text-lavenderMist hover:text-white"
+                                        >
+                                          Editar
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteCategory(cat.id)}
+                                          className="rounded-xl border border-rose-400/30 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-500/15"
+                                        >
+                                          Eliminar
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <QuoteEditorSection
+                                      quotes={cat.quotes || []}
+                                      onChangeQuotes={(nextQuotes) => {
+                                        commitState((prev) => ({
+                                          ...prev,
+                                          categories: (prev.categories || []).map((item) =>
+                                            item.id === cat.id ? { ...item, quotes: nextQuotes } : item
+                                          ),
+                                        }));
+                                      }}
+                                      nomineeIds={cat.nominees || PARTICIPANTS.map((p) => p.id)}
+                                      label={`Frases en "${cat.title}"`}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+  <script>
+    (function () {
+      var modalContainer = document.createElement('div');
+      modalContainer.id = 'cinema-modal-portal';
+      document.body.appendChild(modalContainer);
+    })();
+  </script>
+</body>
+</html>
