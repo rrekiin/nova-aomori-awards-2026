@@ -236,12 +236,13 @@
       });
     }
 
-    async function uploadVideoToCloudinary(file) {
+    async function uploadMediaToCloudinary(file, isImage = false) {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-      const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
+      const resourceType = isImage ? 'image' : 'video';
+      const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
       const res = await fetch(endpoint, {
         method: 'POST',
         body: formData,
@@ -942,6 +943,7 @@
         id: clip.id,
         sourceType: clip.url && !clip.url.startsWith('blob:') ? 'link' : (clip.sourceType || 'link'),
         mediaId: clip.url && !clip.url.startsWith('blob:') ? '' : (clip.mediaId || ''),
+        mediaType: clip.mediaType || (isImageClip(clip, clip?.url) ? 'image' : 'video'),
         mimeType: clip.mimeType || 'video/mp4',
         url: clip.url && !clip.url.startsWith('blob:') ? clip.url : '',
         nomineeId: clip.nomineeId || '',
@@ -997,9 +999,26 @@
       return payload;
     }
 
-    function parseVideoUrl(rawUrl) {
+    function isImageClip(clip, rawUrl) {
+      if (clip?.mediaType === 'image' || (clip?.mimeType && clip.mimeType.startsWith('image/'))) {
+        return true;
+      }
+      const clean = (rawUrl || '').split('?')[0].split('#')[0];
+      return /\.(jpg|jpeg|png|gif|webp|avif|bmp|svg)$/i.test(clean);
+    }
+
+    function parseVideoUrl(rawUrl, clip = null) {
       const url = (rawUrl || '').trim();
       if (!url) return null;
+
+      if (isImageClip(clip, url)) {
+        return {
+          kind: 'image',
+          provider: 'Imagen / Foto',
+          embedUrl: url,
+          rawUrl: url,
+        };
+      }
 
       const ytMatch = url.match(
         /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
@@ -1899,7 +1918,7 @@
 
     function ClipPlayerCard({ clip, onOpenCinema, onPickNominee, isNomineeSelected = false, canVote = true }) {
       const [isOpen, setIsOpen] = useState(true);
-      const parsed = useMemo(() => parseVideoUrl(clip?.url), [clip?.url]);
+      const parsed = useMemo(() => parseVideoUrl(clip?.url, clip), [clip]);
 
       const protagonist = useMemo(
         () => PARTICIPANTS.find((p) => p.id === clip.nomineeId) || null,
@@ -1964,6 +1983,15 @@
                     Editá la categoría en Admin y subí el video desde tu PC o pegá un enlace.
                   </p>
                 </div>
+              ) : parsed?.kind === 'image' ? (
+                <div className="flex aspect-video w-full items-center justify-center bg-black/90">
+                  <img
+                    src={clip.url}
+                    alt={clip.note || 'Foto de categoría'}
+                    className="max-h-full max-w-full object-contain cursor-zoom-in"
+                    onClick={() => onOpenCinema && onOpenCinema(clip)}
+                  />
+                </div>
               ) : parsed?.kind === 'embed' ? (
                 <div className="aspect-video w-full">
                   <iframe
@@ -1999,7 +2027,7 @@
       const [isMuted, setIsMuted] = useState(false);
       const [isLoop, setIsLoop] = useState(false);
 
-      const parsed = useMemo(() => (clip?.url ? parseVideoUrl(clip.url) : null), [clip?.url]);
+      const parsed = useMemo(() => (clip?.url ? parseVideoUrl(clip.url, clip) : null), [clip]);
 
       const protagonist = useMemo(
         () => (clip ? PARTICIPANTS.find((p) => p.id === clip.nomineeId) || null : null),
@@ -2071,7 +2099,15 @@
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-violet-300/20 bg-black">
-              {parsed?.kind === 'embed' ? (
+              {parsed?.kind === 'image' ? (
+                <div className="flex max-h-[74vh] w-full items-center justify-center bg-black p-2">
+                  <img
+                    src={clip.url}
+                    alt={clip.note || 'Foto ampliada'}
+                    className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
+                  />
+                </div>
+              ) : parsed?.kind === 'embed' ? (
                 <div className="aspect-video w-full max-h-[68vh]">
                   <iframe
                     src={parsed.embedUrl}
@@ -2146,9 +2182,10 @@
       );
     }
 
-    function ClipEditorSection({ clips, onChangeClips, heading = 'Clips' }) {
+    function ClipEditorSection({ clips, onChangeClips, heading = 'Clips y Fotos' }) {
       const [inputMode, setInputMode] = useState('upload');
-      const [cloudVideoUrl, setCloudVideoUrl] = useState('');
+      const [cloudMediaUrl, setCloudMediaUrl] = useState('');
+      const [uploadedMediaType, setUploadedMediaType] = useState('video');
       const [uploadedMimeType, setUploadedMimeType] = useState('');
       const [isUploading, setIsUploading] = useState(false);
       const [isDragging, setIsDragging] = useState(false);
@@ -2158,34 +2195,51 @@
       const [editingIndex, setEditingIndex] = useState(null);
       const [errorMsg, setErrorMsg] = useState('');
       const fileInputRef = useRef(null);
+      const imageInputRef = useRef(null);
 
-      async function processSelectedFile(file) {
+      async function processSelectedFile(file, forcedKind = null) {
         if (!file) return;
+        const isImageFile =
+          forcedKind === 'image' ||
+          file.type.startsWith('image/') ||
+          /\.(jpg|jpeg|png|gif|webp|avif|bmp)$/i.test(file.name);
         const isVideoFile =
-          file.type.startsWith('video/') || /\.(mp4|webm|ogg|mov|m4v|mkv)$/i.test(file.name);
-        if (!isVideoFile) {
-          setErrorMsg('Seleccioná un archivo de video válido (MP4, WebM, MOV, OGG).');
+          forcedKind === 'video' ||
+          file.type.startsWith('video/') ||
+          /\.(mp4|webm|ogg|mov|m4v|mkv)$/i.test(file.name);
+
+        if (!isImageFile && !isVideoFile) {
+          setErrorMsg('Seleccioná un video (MP4, WebM, MOV) o una foto válida (JPG, PNG, WebP, GIF).');
           return;
         }
+
+        const kind = isImageFile ? 'image' : 'video';
 
         setIsUploading(true);
         setErrorMsg('');
         try {
-          const hostedUrl = await uploadVideoToCloudinary(file);
-          setCloudVideoUrl(hostedUrl);
-          setUploadedMimeType(file.type || 'video/mp4');
+          const hostedUrl = await uploadMediaToCloudinary(file, kind === 'image');
+          setCloudMediaUrl(hostedUrl);
+          setUploadedMediaType(kind);
+          setUploadedMimeType(file.type || (kind === 'image' ? 'image/jpeg' : 'video/mp4'));
           setInputMode('upload');
         } catch (err) {
-          console.error('Error al subir video a Cloudinary:', err);
-          setErrorMsg(err?.message || 'No se pudo subir el video desde tu PC a la nube.');
+          console.error('Error al subir archivo a Cloudinary:', err);
+          setErrorMsg(err?.message || 'No se pudo subir el archivo desde tu PC a la nube.');
         } finally {
           setIsUploading(false);
         }
       }
 
-      function handleFileChange(e) {
+      function handleVideoFileChange(e) {
         const file = e.target.files && e.target.files[0];
-        if (file) processSelectedFile(file);
+        if (file) processSelectedFile(file, 'video');
+        e.target.value = '';
+      }
+
+      function handleImageFileChange(e) {
+        const file = e.target.files && e.target.files[0];
+        if (file) processSelectedFile(file, 'image');
         e.target.value = '';
       }
 
@@ -2198,7 +2252,8 @@
       }
 
       function resetDraft() {
-        setCloudVideoUrl('');
+        setCloudMediaUrl('');
+        setUploadedMediaType('video');
         setUploadedMimeType('');
         setUrlInput('');
         setNomineeId('');
@@ -2210,24 +2265,28 @@
       function handleSaveClip() {
         setErrorMsg('');
         if (isUploading) {
-          setErrorMsg('Esperá a que termine de subirse el video a la nube.');
+          setErrorMsg('Esperá a que termine de subirse el archivo a la nube.');
           return;
         }
 
         let clipPayload = null;
 
         if (inputMode === 'upload') {
-          const finalUrl = cloudVideoUrl || (editingIndex !== null ? clips[editingIndex]?.url : '');
+          const finalUrl = cloudMediaUrl || (editingIndex !== null ? clips[editingIndex]?.url : '');
           if (!finalUrl) {
-            setErrorMsg('Subí un archivo de video desde tu PC antes de añadir el clip.');
+            setErrorMsg('Subí un video o una foto desde tu PC antes de añadirlo.');
             return;
           }
+          const finalKind = cloudMediaUrl
+            ? uploadedMediaType
+            : (clips[editingIndex]?.mediaType || (isImageClip(clips[editingIndex], finalUrl) ? 'image' : 'video'));
           clipPayload = {
             id: editingIndex !== null && clips[editingIndex]?.id
               ? clips[editingIndex].id
               : `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
             sourceType: 'link',
-            mimeType: uploadedMimeType || clips[editingIndex]?.mimeType || 'video/mp4',
+            mediaType: finalKind,
+            mimeType: uploadedMimeType || clips[editingIndex]?.mimeType || (finalKind === 'image' ? 'image/jpeg' : 'video/mp4'),
             url: finalUrl,
             nomineeId,
             note: noteInput.trim(),
@@ -2235,15 +2294,18 @@
         } else {
           const cleanUrl = urlInput.trim();
           if (!cleanUrl) {
-            setErrorMsg('Pegá un enlace de video antes de añadir el clip.');
+            setErrorMsg('Pegá un enlace de video o imagen antes de añadirlo.');
             return;
           }
           const parsed = parseVideoUrl(cleanUrl);
+          const detectedKind = parsed?.kind === 'image' ? 'image' : 'video';
           clipPayload = {
             id: editingIndex !== null && clips[editingIndex]?.id
               ? clips[editingIndex].id
               : `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
             sourceType: 'link',
+            mediaType: detectedKind,
+            mimeType: detectedKind === 'image' ? 'image/jpeg' : 'video/mp4',
             url: parsed ? parsed.rawUrl : cleanUrl,
             nomineeId,
             note: noteInput.trim(),
@@ -2262,10 +2324,12 @@
       function handleStartEdit(idx) {
         const target = clips[idx];
         if (!target) return;
+        const kind = isImageClip(target, target.url) ? 'image' : 'video';
         setEditingIndex(idx);
         setInputMode('link');
-        setCloudVideoUrl(target.url || '');
-        setUploadedMimeType(target.mimeType || 'video/mp4');
+        setCloudMediaUrl(target.url || '');
+        setUploadedMediaType(kind);
+        setUploadedMimeType(target.mimeType || (kind === 'image' ? 'image/jpeg' : 'video/mp4'));
         setUrlInput(target.url || '');
         setNomineeId(target.nomineeId || '');
         setNoteInput(target.note || '');
@@ -2285,7 +2349,7 @@
                 {heading} ({clips.length})
               </p>
               <p className="text-[11px] text-violet-200/75">
-                Al subir desde tu PC se aloja en la nube para que todos lo vean, o pegá un enlace directo.
+                Subí un video o una foto desde tu PC (se aloja en la nube para que todos lo vean) o pegá un enlace directo.
               </p>
             </div>
 
@@ -2340,15 +2404,22 @@
                   ref={fileInputRef}
                   type="file"
                   accept="video/*,.mp4,.webm,.mov,.ogg,.m4v"
-                  onChange={handleFileChange}
+                  onChange={handleVideoFileChange}
+                  className="hidden"
+                />
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.avif"
+                  onChange={handleImageFileChange}
                   className="hidden"
                 />
 
                 <p className="text-xs font-semibold text-white">
-                  Arrastrá tu video aquí o elegilo desde tu PC
+                  Arrastrá tu video o foto aquí o elegilo desde tu PC
                 </p>
                 <p className="mt-1 text-[11px] text-violet-200/75">
-                  MP4, WebM, MOV, OGG · Se sube automáticamente para que todos lo vean
+                  Videos (MP4, WebM, MOV) o Fotos (JPG, PNG, WebP, GIF) · Se sube automáticamente para todos
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -2358,37 +2429,54 @@
                     onClick={() => fileInputRef.current && fileInputRef.current.click()}
                     className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400 disabled:opacity-50"
                   >
-                    {isUploading ? 'Subiendo a la nube...' : 'Seleccionar Archivo de Video'}
+                    {isUploading ? 'Subiendo a la nube...' : '🎬 Subir Video'}
                   </button>
 
-                  {cloudVideoUrl && (
+                  <button
+                    type="button"
+                    disabled={isUploading}
+                    onClick={() => imageInputRef.current && imageInputRef.current.click()}
+                    className="rounded-xl bg-fuchsia-500 px-4 py-2 text-xs font-bold text-white hover:bg-fuchsia-400 disabled:opacity-50"
+                  >
+                    {isUploading ? 'Subiendo a la nube...' : '🖼️ Subir Foto'}
+                  </button>
+
+                  {cloudMediaUrl && (
                     <span className="rounded-lg border border-emerald-400/35 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
-                      Video subido y listo para compartir
+                      {uploadedMediaType === 'image' ? 'Foto subida y lista' : 'Video subido y listo'}
                     </span>
                   )}
                 </div>
 
-                {cloudVideoUrl && (
+                {cloudMediaUrl && (
                   <div className="mt-3 overflow-hidden rounded-xl border border-violet-300/20 bg-black">
-                    <video
-                      src={cloudVideoUrl}
-                      controls
-                      playsInline
-                      className="max-h-48 w-full object-contain bg-black"
-                    />
+                    {uploadedMediaType === 'image' ? (
+                      <img
+                        src={cloudMediaUrl}
+                        alt="Vista previa de foto"
+                        className="max-h-52 w-full object-contain bg-black"
+                      />
+                    ) : (
+                      <video
+                        src={cloudMediaUrl}
+                        controls
+                        playsInline
+                        className="max-h-48 w-full object-contain bg-black"
+                      />
+                    )}
                   </div>
                 )}
               </div>
             ) : (
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                  Enlace del clip (YouTube, Twitch, Streamable o .mp4/.webm)
+                  Enlace de video o imagen (YouTube, Twitch, Streamable, .mp4, .jpg, .png, .webp)
                 </label>
                 <input
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=... o https://.../clip.mp4"
+                  placeholder="https://... (video o imagen directa)"
                   className="w-full rounded-xl border border-violet-300/30 bg-violet-950/45 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
                 />
               </div>
@@ -2421,7 +2509,7 @@
                   type="text"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Ej. Minuto 0:24 la reacción"
+                  placeholder="Ej. Captura del chat o minuto 0:24"
                   className="w-full rounded-xl border border-violet-300/30 bg-violet-950/45 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
                 />
               </div>
@@ -2438,7 +2526,11 @@
                 onClick={handleSaveClip}
                 className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400 disabled:opacity-50"
               >
-                {editingIndex !== null ? 'Guardar Cambios del Clip' : '+ Añadir Video Clip'}
+                {editingIndex !== null
+                  ? 'Guardar Cambios'
+                  : uploadedMediaType === 'image' && inputMode === 'upload'
+                  ? '+ Añadir Foto'
+                  : '+ Añadir Video / Foto'}
               </button>
               {editingIndex !== null && (
                 <button
@@ -2456,13 +2548,16 @@
             <div className="space-y-2 border-t border-violet-300/15 pt-3">
               {clips.map((clip, idx) => {
                 const nom = PARTICIPANTS.find((p) => p.id === clip.nomineeId);
+                const isImg = isImageClip(clip, clip.url);
                 return (
                   <div
                     key={clip.id || idx}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/15 bg-violet-950/35 px-3 py-2 text-xs"
                   >
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="font-bold text-lavenderMist">Clip #{idx + 1}</span>
+                      <span className="font-bold text-lavenderMist">
+                        {isImg ? `Foto #${idx + 1}` : `Clip #${idx + 1}`}
+                      </span>
                       {nom && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/20 bg-obsidian/70 px-2 py-0.5 text-[11px] text-violet-100">
                           <span style={{ color: nom.accent }}>
@@ -2472,7 +2567,7 @@
                         </span>
                       )}
                       <span className="rounded bg-violet-900/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-violet-200">
-                        {clip.url ? 'En la nube' : 'Pendiente'}
+                        {clip.url ? (isImg ? 'Foto en nube' : 'Video en nube') : 'Pendiente'}
                       </span>
                       {clip.note && (
                         <span className="truncate text-[11px] text-violet-200/75">{clip.note}</span>
@@ -3023,7 +3118,7 @@
               <ClipEditorSection
                 clips={subClips}
                 onChangeClips={setSubClips}
-                heading="Clips de la Subcategoría"
+                heading="Clips y Fotos de la Subcategoría"
               />
             )}
 
@@ -4134,10 +4229,10 @@
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="font-display text-lg font-bold text-white">
-                              Clips ({activeVotingItem.clips.length})
+                              Clips y Fotos ({activeVotingItem.clips.length})
                             </h3>
                             <span className="text-xs text-violet-200/75">
-                              {canUsersVote ? 'Mirá los clips y elegí el mejor voto abajo' : 'Modo solo vista de clips'}
+                              {canUsersVote ? 'Mirá los clips/fotos y elegí el mejor voto abajo' : 'Modo solo vista de clips'}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -4713,7 +4808,7 @@
                           <ClipEditorSection
                             clips={newCategoryClips}
                             onChangeClips={setNewCategoryClips}
-                            heading="Clips de la Nueva Categoría (si no usás subcategorías)"
+                            heading="Clips y Fotos de la Nueva Categoría (si no usás subcategorías)"
                           />
                         )}
 
@@ -4881,7 +4976,7 @@
                                       <ClipEditorSection
                                         clips={editClips}
                                         onChangeClips={setEditClips}
-                                        heading="Clips de la Categoría"
+                                        heading="Clips y Fotos de la Categoría"
                                       />
                                     )}
 
