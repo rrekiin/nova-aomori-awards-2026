@@ -1368,7 +1368,6 @@
             <svg viewBox="0 0 100 100" className={className} fill="none">
               <circle cx="50" cy="50" r="44" stroke="currentColor" strokeWidth="2" opacity="0.55" />
               <g transform="translate(2, 2)">
-                {/* Slide / Barrel */}
                 <path
                   d="M27 33 H72 L75 36 V44 H45 L41 47 H28 V35 Z"
                   fill="currentColor"
@@ -1377,16 +1376,12 @@
                   strokeWidth="2.2"
                   strokeLinejoin="round"
                 />
-                {/* Front & Rear sights */}
                 <path d="M69 33 V30 H72 V33" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
                 <path d="M29 33 V30.5 H32 V33" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                {/* Muzzle tip */}
                 <rect x="75" y="37" width="3.5" height="5.5" rx="1" fill="currentColor" />
-                {/* Slide serrations */}
                 <line x1="33" y1="36.5" x2="33" y2="42" stroke="currentColor" strokeWidth="1.4" opacity="0.75" />
                 <line x1="36.5" y1="36.5" x2="36.5" y2="42" stroke="currentColor" strokeWidth="1.4" opacity="0.75" />
                 <line x1="40" y1="36.5" x2="40" y2="42" stroke="currentColor" strokeWidth="1.4" opacity="0.75" />
-                {/* Grip */}
                 <path
                   d="M29 47 H41 L36 69 H23 L29 47 Z"
                   fill="currentColor"
@@ -1395,7 +1390,6 @@
                   strokeWidth="2.2"
                   strokeLinejoin="round"
                 />
-                {/* Trigger guard & trigger */}
                 <path
                   d="M41 45 H52 C53 51, 49 54, 43 54 H39.5"
                   stroke="currentColor"
@@ -4017,14 +4011,14 @@
               const getCategoryTier = (cat) => {
                 const norm = `${cat.id || ''} ${cat.title || ''}`.toLowerCase();
                 if (norm.includes('uoty') || norm.includes('user of the year')) return 'uoty';
-                if (norm.includes('main awards') || norm.includes('the main')) return 'main';
+                if (norm.includes('hall of fame') || norm.includes('aomori hall')) return 'hof';
                 return 'standard';
               };
 
               const orderedCategories = state.categories
                 .map((cat, origIdx) => ({ cat, origIdx, tier: getCategoryTier(cat) }))
                 .sort((a, b) => {
-                  const rank = { uoty: 0, main: 1, standard: 2 };
+                  const rank = { uoty: 0, hof: 1, standard: 2 };
                   if (rank[a.tier] !== rank[b.tier]) return rank[a.tier] - rank[b.tier];
                   return a.origIdx - b.origIdx;
                 });
@@ -4184,7 +4178,7 @@
                           );
                         }
 
-                        if (tier === 'main') {
+                        if (tier === 'hof') {
                           return (
                             <div
                               key={cat.id}
@@ -4197,48 +4191,48 @@
                                   openCard();
                                 }
                               }}
-                              className="group relative md:col-span-2 cursor-pointer overflow-hidden rounded-3xl border border-fuchsia-300/50 bg-gradient-to-br from-[#230e45]/95 via-[#180a33]/95 to-[#100521]/95 p-6 sm:p-8 shadow-[0_0_38px_rgba(217,70,239,0.2)] transition-all duration-300 hover:-translate-y-0.5 hover:border-fuchsia-200/80 hover:shadow-[0_0_48px_rgba(217,70,239,0.3)]"
+                              className="group relative md:col-span-2 cursor-pointer overflow-hidden rounded-3xl border border-violet-300/45 bg-gradient-to-br from-[#200e40]/95 via-[#16092e]/95 to-[#0e051e]/95 p-6 sm:p-8 shadow-[0_0_32px_rgba(168,85,247,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-200/75 hover:shadow-[0_0_40px_rgba(168,85,247,0.26)]"
                             >
                               <div
                                 aria-hidden="true"
-                                className="pointer-events-none absolute -right-12 -top-16 h-60 w-60 rounded-full bg-fuchsia-400/15 blur-3xl"
+                                className="pointer-events-none absolute -right-14 -top-16 h-56 w-56 rounded-full bg-violet-400/12 blur-3xl"
                               />
                               <span
                                 aria-hidden="true"
-                                className="vertical-jp pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 font-jp text-4xl font-bold tracking-[0.25em] text-fuchsia-200/[0.06] select-none"
+                                className="vertical-jp pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 font-jp text-4xl font-bold tracking-[0.25em] text-violet-200/[0.06] select-none"
                               >
-                                主要部門
+                                青森の殿堂
                               </span>
 
                               <div className="relative z-10 space-y-4">
                                 <div className="flex flex-wrap items-start justify-between gap-4">
                                   <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-sakuraSoft">
-                                        <span>✦</span>
-                                        <span>Premios Principales</span>
+                                      <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/40 bg-violet-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-lavenderMist">
+                                        <span>❖</span>
+                                        <span>Salón de Honor</span>
                                       </span>
-                                      <span className="text-xs font-semibold uppercase tracking-widest text-fuchsia-200/85">
+                                      <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist/85">
                                         #{origIdx + 1} · {cat.jp}
                                       </span>
                                       {hasSubs && (
-                                        <span className="rounded-full border border-violet-300/35 bg-violet-950/75 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
+                                        <span className="rounded-full border border-violet-300/30 bg-violet-950/75 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
                                           {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
                                         </span>
                                       )}
                                       {clipCount > 0 && (
-                                        <span className="rounded-full border border-violet-300/30 bg-violet-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
+                                        <span className="rounded-full border border-violet-300/25 bg-violet-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-lavenderMist">
                                           ▶ {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
                                         </span>
                                       )}
                                     </div>
 
-                                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white group-hover:text-sakuraSoft transition-colors">
+                                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white group-hover:text-lavenderMist transition-colors">
                                       {cat.title}
                                     </h3>
                                   </div>
 
-                                  <span className="shrink-0 rounded-xl bg-gradient-to-r from-fuchsia-500 to-violet-500 px-4 py-2 text-xs font-bold tracking-wide text-white shadow-[0_0_20px_rgba(217,70,239,0.35)] transition group-hover:brightness-110">
+                                  <span className="shrink-0 rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold tracking-wide text-white shadow-[0_0_18px_rgba(168,85,247,0.32)] transition group-hover:bg-violet-400">
                                     {canUsersVote ? 'Abrir y Votar →' : 'Ver Categoría →'}
                                   </span>
                                 </div>
@@ -4257,7 +4251,7 @@
                                         key={sub.id}
                                         type="button"
                                         onClick={() => handleOpenCategoryForVoting(cat.id, sub.id)}
-                                        className="rounded-xl border border-fuchsia-300/30 bg-obsidian/80 px-3 py-1.5 text-xs font-semibold text-sakuraSoft transition hover:border-fuchsia-200 hover:bg-fuchsia-500/25 hover:text-white"
+                                        className="rounded-xl border border-violet-300/25 bg-obsidian/80 px-3 py-1.5 text-xs font-semibold text-violet-100 transition hover:border-violet-200/60 hover:bg-violet-500/25 hover:text-white"
                                       >
                                         {sub.title}
                                       </button>
@@ -4265,10 +4259,10 @@
                                   </div>
                                 )}
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-fuchsia-300/15 pt-3 text-xs text-fuchsia-100/80">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-violet-300/15 pt-3 text-xs text-violet-200/80">
                                   <span>
                                     {hasSubs
-                                      ? `${subs.length} distinciones principales`
+                                      ? `${subs.length} subcategorías`
                                       : `${(cat.nominees || []).length} nominados`}
                                   </span>
                                   <span>{totalVotes} {totalVotes === 1 ? 'voto emitido' : 'votos emitidos'}</span>
@@ -4672,31 +4666,37 @@
                                           ? 'border-fuchsia-300 bg-fuchsia-600/35 shadow-[0_0_20px_rgba(217,70,239,0.3)]'
                                           : disabledCard
                                           ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
-                                          : 'border-violet-300/15 bg-obsidian/70 hover:border-fuchsia-300/45'
+                                          : 'border-violet-300/20 bg-obsidian/75 hover:border-fuchsia-300/55 hover:bg-[#1e0e3d]'
                                       }`}
                                     >
-                                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                                        <div className="flex items-center -space-x-2 shrink-0 pt-0.5">
-                                          <div style={{ color: members[0].accent }}>
-                                            <KamonIcon id={members[0].id} className="w-9 h-9" />
-                                          </div>
-                                          <div style={{ color: members[1].accent }}>
-                                            <KamonIcon id={members[1].id} className="w-9 h-9" />
-                                          </div>
+                                      <div className="flex items-center gap-3.5 min-w-0">
+                                        <div className="flex items-center -space-x-2.5 shrink-0">
+                                          {members.map((m) => (
+                                            <span
+                                              key={m.id}
+                                              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-violet-300/30 bg-[#120624]"
+                                              style={{ color: m.accent }}
+                                            >
+                                              <KamonIcon id={m.id} className="w-8 h-8" />
+                                            </span>
+                                          ))}
                                         </div>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="font-sans text-sm sm:text-base font-bold leading-snug tracking-wide text-white break-words">
+                                        <div className="min-w-0">
+                                          <p className="font-bold text-sm sm:text-base text-white truncate">
                                             {members[0].name} &amp; {members[1].name}
                                           </p>
-                                          {duo.label && (
-                                            <p className="mt-0.5 text-[11px] text-sakuraSoft/85 break-words">{duo.label}</p>
-                                          )}
-                                          {isOwnDuo && canUsersVote && (
-                                            <p className="mt-0.5 text-[11px] text-violet-200/80">Formás parte de esta dupla</p>
+                                          <p className="text-xs text-sakuraSoft/90 truncate">
+                                            {duo.label ? `${duo.label} · ` : ''}Ganan ambos juntos
+                                          </p>
+                                          {isOwnDuo && (
+                                            <p className="mt-1 text-[11px] font-semibold text-rose-300">
+                                              No podés votar a tu propia dupla
+                                            </p>
                                           )}
                                         </div>
                                       </div>
-                                      <span className="mt-0.5 shrink-0 rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
+
+                                      <span className="shrink-0 rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-xs font-semibold text-lavenderMist">
                                         {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
                                       </span>
                                     </button>
@@ -4705,41 +4705,44 @@
                               </div>
                             )
                           ) : (
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                               {(activeVotingItem.nominees || []).map((nomId) => {
-                                const nom = PARTICIPANTS.find((p) => p.id === nomId);
-                                if (!nom) return null;
-                                const isSelf = nom.id === voterId;
-                                const isPicked = selectedNominee === nom.id;
-                                const currentCount = (voteCountsByTarget[votingKey] || {})[nom.id] || 0;
+                                const nominee = PARTICIPANTS.find((p) => p.id === nomId);
+                                if (!nominee) return null;
+                                const isSelf = nominee.id === voterId;
+                                const isPicked = selectedNominee === nominee.id;
+                                const currentCount = (voteCountsByTarget[votingKey] || {})[nominee.id] || 0;
                                 const disabledCard = isSelf || hasAlreadyVoted || !canUsersVote;
 
                                 return (
                                   <button
                                     type="button"
-                                    key={nom.id}
+                                    key={nominee.id}
                                     disabled={disabledCard}
-                                    onClick={() => setSelectedNominee(nom.id)}
-                                    className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
+                                    onClick={() => setSelectedNominee(nominee.id)}
+                                    className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
                                       isPicked
-                                        ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
+                                        ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.3)]'
                                         : disabledCard
                                         ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
-                                        : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
+                                        : 'border-violet-300/20 bg-obsidian/75 hover:border-violet-300/55 hover:bg-[#1e0e3d]'
                                     }`}
                                   >
-                                    <div className="flex items-center gap-3">
-                                      <div style={{ color: nom.accent }}>
-                                        <KamonIcon id={nom.id} className="w-11 h-11" />
-                                      </div>
-                                      <div>
-                                        <p className="font-sans text-base font-bold tracking-wide text-white">{nom.name}</p>
-                                        {isSelf && canUsersVote && (
-                                          <p className="text-[11px] text-violet-200/80">Auto-voto deshabilitado</p>
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <span style={{ color: nominee.accent }} className="shrink-0">
+                                        <KamonIcon id={nominee.id} className="w-11 h-11" />
+                                      </span>
+                                      <div className="min-w-0">
+                                        <p className="font-bold text-base text-white truncate">{nominee.name}</p>
+                                        {isSelf && (
+                                          <p className="mt-1 text-[11px] font-semibold text-rose-300">
+                                            Autovoto deshabilitado
+                                          </p>
                                         )}
                                       </div>
                                     </div>
-                                    <span className="rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
+
+                                    <span className="shrink-0 rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-xs font-semibold text-lavenderMist">
                                       {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
                                     </span>
                                   </button>
@@ -4759,67 +4762,61 @@
               <section className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Salón de Honor</p>
+                    <p className="text-xs uppercase tracking-[0.22em] text-lavenderMist">Ceremonia Oficial</p>
                     <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
                   </div>
-                  <span className="rounded-full border border-violet-300/25 bg-violet-950/60 px-3 py-1 text-xs font-semibold text-lavenderMist">
-                    {canUsersRevealWinners ? 'Modo Admin: podés revelar/ocultar' : 'Solo el Admin puede revelar ganadores'}
+                  <span className="text-xs text-violet-200/75">
+                    {canUsersRevealWinners
+                      ? 'Modo Admin activo: podés revelar o cerrar cualquier sobre.'
+                      : 'Solo el administrador puede revelar los sobres de ganadores.'}
                   </span>
                 </div>
 
                 {votingTargets.length === 0 ? (
                   <div className="rounded-3xl border border-dashed border-violet-300/25 bg-[#140829]/70 p-10 text-center space-y-3">
                     <p className="font-display text-xl font-bold text-white">
-                      Todavía no hay categorías para mostrar ganadores
+                      No hay categorías configuradas todavía
                     </p>
                     <p className="text-sm text-violet-200/80">
-                      Creá categorías y subcategorías en el Panel de Administración para comenzar.
+                      Cuando crees categorías y se emitan votos, aquí aparecerán los ganadores.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-6">
                     {votingTargets.map((targetItem) => {
                       const counts = voteCountsByTarget[targetItem.key] || {};
-                      const totalTargetVotes = Object.values(counts).reduce((acc, n) => acc + (Number(n) || 0), 0);
-                      const isRevealed = Boolean(state.revealedWinners[targetItem.key]);
+                      const isDuoCategory = targetItem.categoryType === 'duos';
+                      const candidateIds = isDuoCategory
+                        ? (targetItem.duos || []).map((d) => d.id)
+                        : (targetItem.nominees || []);
+                      const totalVotes = candidateIds.reduce((sum, id) => sum + (counts[id] || 0), 0);
 
-                      if (targetItem.categoryType === 'duos') {
-                        const duoList = sanitizeDuosList(targetItem.duos);
-                        const sortedDuos = [...duoList]
-                          .map((d) => ({ duo: d, votes: counts[d.id] || 0 }))
-                          .sort((a, b) => b.votes - a.votes);
-                        const leaderDuoEntry = sortedDuos[0];
-
-                        return (
-                          <WinnerGalaCard
-                            key={targetItem.key}
-                            targetItem={targetItem}
-                            winnerObj={null}
-                            winnerDuo={leaderDuoEntry ? leaderDuoEntry.duo : null}
-                            votes={leaderDuoEntry ? leaderDuoEntry.votes : 0}
-                            totalVotes={totalTargetVotes}
-                            isRevealed={isRevealed}
-                            canReveal={canUsersRevealWinners}
-                            onToggleReveal={() => handleToggleRevealWinner(targetItem.key)}
-                            revealSeq={revealSeqByCat[targetItem.key] || 0}
-                          />
-                        );
+                      let winnerId = null;
+                      let topVotes = -1;
+                      for (const id of candidateIds) {
+                        const c = counts[id] || 0;
+                        if (c > topVotes) {
+                          topVotes = c;
+                          winnerId = id;
+                        }
                       }
 
-                      const sorted = [...(targetItem.nominees || [])]
-                        .map((id) => ({ id, votes: counts[id] || 0 }))
-                        .sort((a, b) => b.votes - a.votes);
-                      const leader = sorted[0];
-                      const winnerObj = PARTICIPANTS.find((p) => p.id === leader?.id);
+                      const winnerObj = !isDuoCategory && totalVotes > 0
+                        ? PARTICIPANTS.find((p) => p.id === winnerId) || null
+                        : null;
+                      const winnerDuo = isDuoCategory && totalVotes > 0
+                        ? (targetItem.duos || []).find((d) => d.id === winnerId) || null
+                        : null;
+                      const isRevealed = Boolean(state.revealedWinners[targetItem.key]);
 
                       return (
                         <WinnerGalaCard
                           key={targetItem.key}
                           targetItem={targetItem}
                           winnerObj={winnerObj}
-                          winnerDuo={null}
-                          votes={leader ? leader.votes : 0}
-                          totalVotes={totalTargetVotes}
+                          winnerDuo={winnerDuo}
+                          votes={winnerObj || winnerDuo ? topVotes : 0}
+                          totalVotes={totalVotes}
                           isRevealed={isRevealed}
                           canReveal={canUsersRevealWinners}
                           onToggleReveal={() => handleToggleRevealWinner(targetItem.key)}
@@ -4833,198 +4830,184 @@
             )}
 
             {activeTab === 'admin' && (
-              <section className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Control de Ceremonia</p>
-                    <h2 className="font-display text-3xl font-bold text-white">Panel de Administración</h2>
-                  </div>
-                  {isAdminUnlocked && (
-                    <button
-                      type="button"
-                      onClick={() => setIsAdminUnlocked(false)}
-                      className="rounded-lg border border-violet-300/25 bg-violet-950/50 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
-                    >
-                      Bloquear Admin
-                    </button>
-                  )}
+              <section className="space-y-8">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.22em] text-lavenderMist">Control del Organizador</p>
+                  <h2 className="font-display text-3xl font-bold text-white">Panel de Administración</h2>
                 </div>
 
                 {!isAdminUnlocked ? (
                   <form
                     onSubmit={handleUnlockAdmin}
-                    className="max-w-md rounded-2xl border border-violet-300/20 bg-[#140829]/75 p-6 space-y-4"
+                    className="max-w-md rounded-3xl border border-violet-300/25 bg-[#140829]/80 p-6 sm:p-8 space-y-4"
                   >
                     <div>
-                      <h3 className="font-display text-lg font-bold text-white">Acceso Restringido</h3>
-                      <p className="mt-1 text-xs text-violet-200/75">
-                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subcategorías, duplas, subir clips y controlar la gala.
+                      <h3 className="font-display text-xl font-bold text-white">Acceso Restringido</h3>
+                      <p className="mt-1 text-xs text-violet-200/80">
+                        Ingresá la clave de administrador para cambiar estados, crear o editar categorías y subcategorías, cargar duplas, subir clips y revelar ganadores.
                       </p>
                     </div>
-                    <input
-                      type="password"
-                      value={adminInput}
-                      onChange={(e) => setAdminInput(e.target.value)}
-                      placeholder="Clave de administrador"
-                      className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
-                    />
+
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1.5">
+                        Clave de Administrador
+                      </label>
+                      <input
+                        type="password"
+                        value={adminInput}
+                        onChange={(e) => setAdminInput(e.target.value)}
+                        placeholder="Ingresá la clave..."
+                        className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white placeholder:text-violet-200/40 focus:border-violet-300 focus:outline-none"
+                      />
+                    </div>
+
                     {adminError && (
                       <p className="text-xs font-medium text-rose-300">{adminError}</p>
                     )}
+
                     <button
                       type="submit"
-                      className="rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
+                      className="w-full rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-400"
                     >
-                      Desbloquear Panel
+                      Desbloquear Panel Admin
                     </button>
                   </form>
                 ) : (
-                  <div className="space-y-6">
+                  <div className="space-y-8">
                     {adminNotice && (
                       <div
-                        className={`rounded-xl border px-4 py-3 text-xs font-medium ${
+                        className={`rounded-2xl border px-4 py-3 text-xs font-medium ${
                           adminNotice.type === 'success'
-                            ? 'border-emerald-400/35 bg-emerald-950/35 text-emerald-200'
-                            : 'border-rose-400/35 bg-rose-950/35 text-rose-200'
+                            ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
+                            : 'border-rose-400/40 bg-rose-950/40 text-rose-200'
                         }`}
                       >
                         {adminNotice.text}
                       </div>
                     )}
 
-                    <div className="grid gap-6 md:grid-cols-12">
-                      <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4 md:col-span-5">
-                        <h3 className="font-display text-lg font-bold text-white">Control de Votación y Gala</h3>
-                        <p className="text-xs text-violet-200/75 leading-relaxed">
-                          Elegí el estado actual para todos: solo vista sin votar, votaciones abiertas, o cerrar votaciones y pasar a revelar ganadores.
-                        </p>
-                        <div className="flex flex-col gap-2.5">
-                          {PHASES.map((ph) => (
-                            <button
-                              key={ph.id}
-                              type="button"
-                              onClick={() => handleSetPhase(ph.id)}
-                              className={`rounded-xl px-4 py-2.5 text-left text-xs font-semibold transition ${
-                                state.phase === ph.id
-                                  ? 'bg-violet-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.35)]'
-                                  : 'border border-violet-300/15 bg-obsidian/70 text-violet-100 hover:border-violet-300/40'
-                              }`}
-                            >
-                              {ph.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div className="pt-3 border-t border-violet-300/15">
-                          <button
-                            type="button"
-                            onClick={handleResetVotes}
-                            className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
-                          >
-                            Reiniciar Votos y Candados
-                          </button>
-                        </div>
+                    <div className="rounded-3xl border border-violet-300/20 bg-[#140829]/80 p-6 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-display text-lg font-bold text-white">Estado General de la Gala</h3>
+                        <button
+                          type="button"
+                          onClick={() => setIsAdminUnlocked(false)}
+                          className="rounded-lg border border-violet-300/25 bg-violet-950/60 px-3 py-1 text-xs font-semibold text-lavenderMist hover:text-white"
+                        >
+                          Bloquear Admin
+                        </button>
                       </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {PHASES.map((ph) => (
+                          <button
+                            key={ph.id}
+                            type="button"
+                            onClick={() => handleSetPhase(ph.id)}
+                            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                              state.phase === ph.id
+                                ? 'bg-violet-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.35)]'
+                                : 'border border-violet-300/20 bg-obsidian/75 text-violet-100 hover:border-violet-300/45'
+                            }`}
+                          >
+                            {ph.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
+                    <div className="grid gap-6 lg:grid-cols-12">
                       <form
                         onSubmit={handleAddCategory}
-                        className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4 md:col-span-7"
+                        className="rounded-3xl border border-violet-300/20 bg-[#140829]/80 p-6 space-y-4 lg:col-span-6"
                       >
                         <h3 className="font-display text-lg font-bold text-white">Crear Nueva Categoría</h3>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                          <div className="sm:col-span-2">
-                            <label className="block text-xs font-semibold text-violet-200/85 mb-1">
-                              Nombre de la categoría
-                            </label>
-                            <input
-                              type="text"
-                              value={newCategoryTitle}
-                              onChange={(e) => setNewCategoryTitle(e.target.value)}
-                              placeholder="Ej. Mejores Clips de la Temporada"
-                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-semibold text-violet-200/85 mb-1">
-                              Etiqueta / Kanji
-                            </label>
-                            <input
-                              type="text"
-                              value={newCategoryJp}
-                              onChange={(e) => setNewCategoryJp(e.target.value)}
-                              placeholder="特別部門"
-                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
-                            />
-                          </div>
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                            Nombre de la categoría
+                          </label>
+                          <input
+                            type="text"
+                            value={newCategoryTitle}
+                            onChange={(e) => setNewCategoryTitle(e.target.value)}
+                            placeholder="Ej. Mejor Clip de la Noche"
+                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/40 focus:border-violet-300 focus:outline-none"
+                          />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
-                            Tipo de categoría
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                            Etiqueta / Kanji
                           </label>
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                          <input
+                            type="text"
+                            value={newCategoryJp}
+                            onChange={(e) => setNewCategoryJp(e.target.value)}
+                            placeholder="特別部門"
+                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/40 focus:border-violet-300 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1.5">
+                            Formato de la categoría
+                          </label>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                             <button
                               type="button"
                               onClick={() => setNewCategoryType('nominees')}
-                              className={`rounded-xl border p-3 text-left transition ${
+                              className={`rounded-xl border p-2.5 text-left transition ${
                                 newCategoryType === 'nominees'
                                   ? 'border-violet-300 bg-violet-500/30 text-white'
-                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
                               }`}
                             >
                               <p className="text-xs font-bold">Nominados / Clips</p>
-                              <p className="text-[11px] opacity-80">Votan entre participantes y videos/clips.</p>
+                              <p className="text-[10px] opacity-80">Votan participantes + clips/fotos.</p>
                             </button>
                             <button
                               type="button"
                               onClick={() => setNewCategoryType('duos')}
-                              className={`rounded-xl border p-3 text-left transition ${
+                              className={`rounded-xl border p-2.5 text-left transition ${
                                 newCategoryType === 'duos'
                                   ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
-                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
                               }`}
                             >
                               <p className="text-xs font-bold">Duplas (2 Personas)</p>
-                              <p className="text-[11px] opacity-80">Votan duplas y ganan ambos juntos.</p>
+                              <p className="text-[10px] opacity-80">Votan duplas y ganan ambos juntos.</p>
                             </button>
                             <button
                               type="button"
                               onClick={() => setNewCategoryType('quotes')}
-                              className={`rounded-xl border p-3 text-left transition ${
+                              className={`rounded-xl border p-2.5 text-left transition ${
                                 newCategoryType === 'quotes'
                                   ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
-                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
                               }`}
                             >
                               <p className="text-xs font-bold">Frases / Texto</p>
-                              <p className="text-[11px] opacity-80">Cargás frases o textos y asociás un nominado como autor.</p>
+                              <p className="text-[10px] opacity-80">Frases con autor de los nominados.</p>
                             </button>
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-violet-200/85 mb-1">
-                            Descripción de la categoría
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                            Descripción
                           </label>
                           <textarea
                             rows={2}
                             value={newCategoryDescription}
                             onChange={(e) => setNewCategoryDescription(e.target.value)}
-                            placeholder="Describí qué se evalúa o qué clips entran en esta categoría..."
-                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+                            placeholder="Describí qué se premia en esta categoría..."
+                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white placeholder:text-violet-200/40 focus:border-violet-300 focus:outline-none"
                           />
                         </div>
 
-                        {newCategoryType === 'duos' ? (
-                          <DuoEditorSection
-                            duos={newCategoryDuos}
-                            onChangeDuos={setNewCategoryDuos}
-                            heading="Duplas de la Nueva Categoría"
-                          />
-                        ) : (
+                        {newCategoryType !== 'duos' && (
                           <div>
-                            <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1.5">
                               Nominados habilitados ({newCategoryNominees.length})
                             </label>
                             <div className="flex flex-wrap gap-1.5">
@@ -5034,8 +5017,10 @@
                                   <button
                                     type="button"
                                     key={p.id}
-                                    onClick={() => toggleNomineeSelection(newCategoryNominees, setNewCategoryNominees, p.id)}
-                                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                    onClick={() =>
+                                      toggleNomineeSelection(newCategoryNominees, setNewCategoryNominees, p.id)
+                                    }
+                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                                       active
                                         ? 'bg-violet-500 text-white'
                                         : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
@@ -5049,23 +5034,31 @@
                           </div>
                         )}
 
+                        {newCategoryType === 'duos' && (
+                          <DuoEditorSection
+                            duos={newCategoryDuos}
+                            onChangeDuos={setNewCategoryDuos}
+                            heading="Duplas de la Categoría"
+                          />
+                        )}
+
                         {newCategoryType === 'quotes' ? (
                           <QuoteEditorSection
                             quotes={newCategoryQuotes}
                             onChangeQuotes={setNewCategoryQuotes}
                             allowedParticipantIds={newCategoryNominees}
-                            heading="Frases / Textos para Votar en esta Categoría"
+                            heading="Frases / Textos de la Categoría"
                           />
                         ) : (
                           <ClipEditorSection
                             clips={newCategoryClips}
                             onChangeClips={setNewCategoryClips}
-                            heading="Clips y Fotos de la Nueva Categoría (si no usás subcategorías)"
+                            heading="Clips y Fotos de la Categoría"
                           />
                         )}
 
                         <SubcategoryManager
-                          parentId=""
+                          parentId="new"
                           parentTitle={newCategoryTitle.trim() || 'Nueva Categoría'}
                           defaultNominees={newCategoryNominees}
                           subcategories={newCategorySubcategories}
@@ -5074,237 +5067,264 @@
 
                         <button
                           type="submit"
-                          className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-400"
+                          className="w-full rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-400"
                         >
-                          Crear Categoría
+                          + Añadir Categoría
                         </button>
                       </form>
-                    </div>
 
-                    <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-display text-xl font-bold text-white">
+                      <div className="rounded-3xl border border-violet-300/20 bg-[#140829]/80 p-6 space-y-4 lg:col-span-6">
+                        <h3 className="font-display text-lg font-bold text-white">
                           Categorías Existentes ({state.categories.length})
                         </h3>
-                      </div>
 
-                      {state.categories.length === 0 ? (
-                        <p className="text-xs text-violet-200/75">
-                          No hay categorías creadas todavía. Usá el formulario de arriba para crear la primera.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {state.categories.map((cat, idx) => {
-                            const isEditing = editingCategoryId === cat.id;
-                            const subs = Array.isArray(cat.subcategories) ? cat.subcategories : [];
-                            const clipCount = subs.length > 0
-                              ? subs.reduce((acc, s) => acc + ((s.clips || []).length), 0)
-                              : (Array.isArray(cat.clips) ? cat.clips.length : 0);
+                        {state.categories.length === 0 ? (
+                          <p className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/50 p-5 text-xs text-violet-200/75">
+                            Todavía no creaste categorías. Usá el formulario de la izquierda para agregar la primera.
+                          </p>
+                        ) : (
+                          <div className="space-y-2.5 max-h-[38rem] overflow-y-auto pr-1">
+                            {state.categories.map((cat) => {
+                              const isEditing = editingCategoryId === cat.id;
+                              const subsCount = Array.isArray(cat.subcategories) ? cat.subcategories.length : 0;
+                              const clipsCount = subsCount > 0
+                                ? cat.subcategories.reduce((acc, s) => acc + ((s.clips || []).length), 0)
+                                : (Array.isArray(cat.clips) ? cat.clips.length : 0);
+                              const duosCount = subsCount > 0
+                                ? cat.subcategories.reduce((acc, s) => acc + ((s.duos || []).length), 0)
+                                : (Array.isArray(cat.duos) ? cat.duos.length : 0);
 
-                            return (
-                              <div
-                                key={cat.id}
-                                className="rounded-2xl border border-violet-300/15 bg-obsidian/75 p-4 space-y-3"
-                              >
-                                {isEditing ? (
-                                  <form onSubmit={handleSaveCategoryEdit} className="space-y-3">
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                      <div className="sm:col-span-2">
-                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                                          Título
-                                        </label>
-                                        <input
-                                          type="text"
-                                          value={editTitle}
-                                          onChange={(e) => setEditTitle(e.target.value)}
-                                          className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
-                                        />
-                                      </div>
-                                      <div>
-                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                                          Etiqueta / Kanji
-                                        </label>
-                                        <input
-                                          type="text"
-                                          value={editJp}
-                                          onChange={(e) => setEditJp(e.target.value)}
-                                          className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
-                                        />
-                                      </div>
-                                    </div>
-
-                                    <div>
-                                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                                        Descripción
-                                      </label>
-                                      <textarea
-                                        rows={2}
-                                        value={editDescription}
-                                        onChange={(e) => setEditDescription(e.target.value)}
-                                        className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
-                                      />
-                                    </div>
-
-                                    {editCategoryType === 'duos' ? (
-                                      <DuoEditorSection
-                                        duos={editDuos}
-                                        onChangeDuos={setEditDuos}
-                                        heading="Duplas de esta Categoría"
-                                      />
-                                    ) : (
-                                      <div>
-                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                                          Nominados ({editNominees.length})
-                                        </label>
-                                        <div className="flex flex-wrap gap-1.5">
-                                          {PARTICIPANTS.map((p) => {
-                                            const active = editNominees.includes(p.id);
-                                            return (
-                                              <button
-                                                type="button"
-                                                key={p.id}
-                                                onClick={() => toggleNomineeSelection(editNominees, setEditNominees, p.id)}
-                                                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                                                  active
-                                                    ? 'bg-violet-500 text-white'
-                                                    : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
-                                                }`}
-                                              >
-                                                {p.name}
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-                                    )}
-
-                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditCategoryType('nominees')}
-                                        className={`rounded-xl border p-2.5 text-left transition ${
-                                          editCategoryType === 'nominees'
-                                            ? 'border-violet-300 bg-violet-500/30 text-white'
-                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
-                                        }`}
-                                      >
-                                        <p className="text-xs font-bold">Nominados / Clips</p>
-                                        <p className="text-[10px] opacity-80">Votan entre participantes y videos/clips.</p>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditCategoryType('duos')}
-                                        className={`rounded-xl border p-2.5 text-left transition ${
-                                          editCategoryType === 'duos'
-                                            ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
-                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
-                                        }`}
-                                      >
-                                        <p className="text-xs font-bold">Duplas (2 Personas)</p>
-                                        <p className="text-[10px] opacity-80">Votan duplas y ganan ambos juntos.</p>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditCategoryType('quotes')}
-                                        className={`rounded-xl border p-2.5 text-left transition ${
-                                          editCategoryType === 'quotes'
-                                            ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
-                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
-                                        }`}
-                                      >
-                                        <p className="text-xs font-bold">Frases / Texto</p>
-                                        <p className="text-[10px] opacity-80">Cargás frases o textos y asociás un nominado como autor.</p>
-                                      </button>
-                                    </div>
-
-                                    {editCategoryType === 'quotes' ? (
-                                      <QuoteEditorSection
-                                        quotes={editQuotes}
-                                        onChangeQuotes={setEditQuotes}
-                                        allowedParticipantIds={editNominees}
-                                        heading="Frases / Textos para Votar en esta Categoría"
-                                      />
-                                    ) : (
-                                      <ClipEditorSection
-                                        clips={editClips}
-                                        onChangeClips={setEditClips}
-                                        heading="Clips y Fotos de la Categoría"
-                                      />
-                                    )}
-
-                                    <SubcategoryManager
-                                      parentId={cat.id}
-                                      parentTitle={editTitle.trim() || cat.title}
-                                      defaultNominees={editNominees}
-                                      subcategories={editSubcategories}
-                                      onChangeSubcategories={setEditSubcategories}
-                                    />
-
-                                    <div className="flex flex-wrap gap-2 pt-1">
-                                      <button
-                                        type="submit"
-                                        className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
-                                      >
-                                        Guardar Cambios
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={cancelEditingCategory}
-                                        className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-4 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
-                                      >
-                                        Cancelar
-                                      </button>
-                                    </div>
-                                  </form>
-                                ) : (
-                                  <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div className="space-y-1 min-w-0">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-xs font-bold text-lavenderMist">
-                                          #{idx + 1} · {cat.jp}
-                                        </span>
-                                        {cat.categoryType === 'duos' && (
-                                          <span className="rounded-full border border-fuchsia-300/35 bg-fuchsia-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
-                                            {(cat.duos || []).length} duplas
-                                          </span>
-                                        )}
-                                        {subs.length > 0 && (
-                                          <span className="rounded-full border border-fuchsia-300/30 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
-                                            {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
-                                          </span>
-                                        )}
-                                        <span className="rounded-full border border-violet-300/25 bg-violet-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-violet-100">
-                                          {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
-                                        </span>
-                                      </div>
-                                      <h4 className="font-display text-lg font-bold text-white">{cat.title}</h4>
-                                      <p className="text-xs text-violet-200/80">{cat.description}</p>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => startEditingCategory(cat)}
-                                        className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:border-violet-200/60 hover:text-white"
-                                      >
-                                        Editar
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteCategory(cat.id)}
-                                        className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/55"
-                                      >
-                                        Eliminar
-                                      </button>
-                                    </div>
+                              return (
+                                <div
+                                  key={cat.id}
+                                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                                    isEditing
+                                      ? 'border-violet-300 bg-violet-950/60'
+                                      : 'border-violet-300/15 bg-obsidian/75'
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-white truncate">{cat.title}</p>
+                                    <p className="text-[11px] text-violet-200/70">
+                                      {cat.jp}
+                                      {cat.categoryType === 'duos' ? ` · ${duosCount} duplas` : ''}
+                                      {subsCount > 0 ? ` · ${subsCount} subcategorías` : ''}
+                                      {` · ${clipsCount} ${clipsCount === 1 ? 'clip' : 'clips'}`}
+                                    </p>
                                   </div>
-                                )}
-                              </div>
-                            );
-                          })}
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditingCategory(cat)}
+                                      className="rounded-lg border border-violet-300/25 bg-violet-950/70 px-2.5 py-1 text-[11px] font-semibold text-lavenderMist hover:text-white"
+                                    >
+                                      Editar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteCategory(cat.id)}
+                                      className="rounded-lg border border-rose-400/35 bg-rose-950/50 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/60"
+                                    >
+                                      Eliminar
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="border-t border-violet-300/15 pt-4">
+                          <button
+                            type="button"
+                            onClick={handleResetVotes}
+                            className="w-full rounded-xl border border-rose-400/40 bg-rose-950/40 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/50"
+                          >
+                            Reiniciar Todos los Votos y Sobres Revelados
+                          </button>
                         </div>
-                      )}
+                      </div>
                     </div>
+
+                    {editingCategoryId && (
+                      <form
+                        onSubmit={handleSaveCategoryEdit}
+                        className="rounded-3xl border border-violet-300/35 bg-[#190b33]/90 p-6 sm:p-8 space-y-5 shadow-[0_0_35px_rgba(168,85,247,0.2)]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-300/15 pb-4">
+                          <div>
+                            <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist">
+                              Editando Categoría
+                            </span>
+                            <h3 className="font-display text-2xl font-bold text-white">{editTitle || 'Categoría'}</h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={cancelEditingCategory}
+                            className="rounded-xl border border-violet-300/25 bg-violet-950/60 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                              Nombre de la categoría
+                            </label>
+                            <input
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                              Etiqueta / Kanji
+                            </label>
+                            <input
+                              type="text"
+                              value={editJp}
+                              onChange={(e) => setEditJp(e.target.value)}
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1.5">
+                            Formato de la categoría
+                          </label>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <button
+                              type="button"
+                              onClick={() => setEditCategoryType('nominees')}
+                              className={`rounded-xl border p-2.5 text-left transition ${
+                                editCategoryType === 'nominees'
+                                  ? 'border-violet-300 bg-violet-500/30 text-white'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Nominados / Clips</p>
+                              <p className="text-[10px] opacity-80">Votan participantes + clips/fotos.</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditCategoryType('duos')}
+                              className={`rounded-xl border p-2.5 text-left transition ${
+                                editCategoryType === 'duos'
+                                  ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Duplas (2 Personas)</p>
+                              <p className="text-[10px] opacity-80">Votan duplas y ganan ambos juntos.</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditCategoryType('quotes')}
+                              className={`rounded-xl border p-2.5 text-left transition ${
+                                editCategoryType === 'quotes'
+                                  ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                  : 'border-violet-300/20 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/40'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Frases / Texto</p>
+                              <p className="text-[10px] opacity-80">Frases con autor de los nominados.</p>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1">
+                            Descripción
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2 text-sm text-white focus:border-violet-300 focus:outline-none"
+                          />
+                        </div>
+
+                        {editCategoryType !== 'duos' && (
+                          <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-1.5">
+                              Nominados habilitados ({editNominees.length})
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {PARTICIPANTS.map((p) => {
+                                const active = editNominees.includes(p.id);
+                                return (
+                                  <button
+                                    type="button"
+                                    key={p.id}
+                                    onClick={() => toggleNomineeSelection(editNominees, setEditNominees, p.id)}
+                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                                      active
+                                        ? 'bg-violet-500 text-white'
+                                        : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                                    }`}
+                                  >
+                                    {p.name}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {editCategoryType === 'duos' && (
+                          <DuoEditorSection
+                            duos={editDuos}
+                            onChangeDuos={setEditDuos}
+                            heading="Duplas de la Categoría"
+                          />
+                        )}
+
+                        {editCategoryType === 'quotes' ? (
+                          <QuoteEditorSection
+                            quotes={editQuotes}
+                            onChangeQuotes={setEditQuotes}
+                            allowedParticipantIds={editNominees}
+                            heading="Frases / Textos de la Categoría"
+                          />
+                        ) : (
+                          <ClipEditorSection
+                            clips={editClips}
+                            onChangeClips={setEditClips}
+                            heading="Clips y Fotos de la Categoría"
+                          />
+                        )}
+
+                        <SubcategoryManager
+                          parentId={editingCategoryId}
+                          parentTitle={editTitle || 'Categoría'}
+                          defaultNominees={editNominees}
+                          subcategories={editSubcategories}
+                          onChangeSubcategories={setEditSubcategories}
+                        />
+
+                        <div className="flex flex-wrap gap-3 pt-2">
+                          <button
+                            type="submit"
+                            className="rounded-xl bg-violet-500 px-6 py-2.5 text-sm font-bold text-white hover:bg-violet-400"
+                          >
+                            Guardar Cambios de Categoría
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelEditingCategory}
+                            className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-5 py-2.5 text-sm font-semibold text-lavenderMist hover:text-white"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 )}
               </section>
