@@ -326,6 +326,262 @@
       { left: '88%', drift: '16px', spin: '-210deg', dur: '1.48s', delay: '0.22s', size: 10 },
     ];
 
+    function normalizeCategoryType(rawType) {
+      if (rawType === 'quotes') return 'quotes';
+      if (rawType === 'duos') return 'duos';
+      return 'nominees';
+    }
+
+    function getDuoKey(m1, m2) {
+      return [m1, m2].sort().join('+');
+    }
+
+    function sanitizeDuosList(rawDuos) {
+      if (!Array.isArray(rawDuos)) return [];
+      const validIds = new Set(PARTICIPANTS.map((p) => p.id));
+      const seenPairs = new Set();
+      const cleaned = [];
+
+      for (const d of rawDuos) {
+        if (!d || !Array.isArray(d.members) || d.members.length !== 2) continue;
+        const m1 = d.members[0];
+        const m2 = d.members[1];
+        if (!validIds.has(m1) || !validIds.has(m2) || m1 === m2) continue;
+        const pairKey = getDuoKey(m1, m2);
+        if (seenPairs.has(pairKey)) continue;
+        seenPairs.add(pairKey);
+        cleaned.push({
+          id: d.id || `duo-${pairKey}`,
+          members: [m1, m2],
+          label: typeof d.label === 'string' ? d.label.trim() : '',
+        });
+      }
+      return cleaned;
+    }
+
+    function getDuoMembers(duo) {
+      if (!duo || !Array.isArray(duo.members)) return [];
+      return duo.members
+        .map((id) => PARTICIPANTS.find((p) => p.id === id))
+        .filter(Boolean);
+    }
+
+    function getDuoDisplayName(duo) {
+      const members = getDuoMembers(duo);
+      if (members.length < 2) return 'Dupla';
+      if (duo.label) return `${duo.label} (${members[0].name} & ${members[1].name})`;
+      return `${members[0].name} & ${members[1].name}`;
+    }
+
+    function DuoEditorSection({ duos, onChangeDuos, heading = 'Duplas Habilitadas' }) {
+      const [memberA, setMemberA] = useState('hsuebi');
+      const [memberB, setMemberB] = useState('tamoshi');
+      const [duoLabel, setDuoLabel] = useState('');
+      const [editingDuoId, setEditingDuoId] = useState(null);
+      const [duoError, setDuoError] = useState('');
+
+      const sanitizedDuos = useMemo(() => sanitizeDuosList(duos), [duos]);
+
+      function resetDuoForm() {
+        setMemberA('hsuebi');
+        setMemberB('tamoshi');
+        setDuoLabel('');
+        setEditingDuoId(null);
+        setDuoError('');
+      }
+
+      function handleSaveDuo() {
+        setDuoError('');
+        if (!memberA || !memberB) {
+          setDuoError('Seleccioná ambos integrantes de la dupla.');
+          return;
+        }
+        if (memberA === memberB) {
+          setDuoError('Una dupla debe estar formada por dos participantes distintos.');
+          return;
+        }
+
+        const newPairKey = getDuoKey(memberA, memberB);
+        const duplicate = sanitizedDuos.some(
+          (d) => d.id !== editingDuoId && getDuoKey(d.members[0], d.members[1]) === newPairKey
+        );
+        if (duplicate) {
+          setDuoError('Esa dupla ya está cargada en esta categoría.');
+          return;
+        }
+
+        if (editingDuoId) {
+          onChangeDuos(
+            sanitizedDuos.map((d) =>
+              d.id === editingDuoId
+                ? {
+                    ...d,
+                    members: [memberA, memberB],
+                    label: duoLabel.trim(),
+                  }
+                : d
+            )
+          );
+        } else {
+          onChangeDuos([
+            ...sanitizedDuos,
+            {
+              id: `duo-${newPairKey}-${Date.now().toString().slice(-4)}`,
+              members: [memberA, memberB],
+              label: duoLabel.trim(),
+            },
+          ]);
+        }
+        resetDuoForm();
+      }
+
+      function handleEditDuo(duo) {
+        setEditingDuoId(duo.id);
+        setMemberA(duo.members[0]);
+        setMemberB(duo.members[1]);
+        setDuoLabel(duo.label || '');
+        setDuoError('');
+      }
+
+      function handleDeleteDuo(duoId) {
+        onChangeDuos(sanitizedDuos.filter((d) => d.id !== duoId));
+        if (editingDuoId === duoId) resetDuoForm();
+      }
+
+      return (
+        <div className="rounded-2xl border border-fuchsia-300/25 bg-[#1b0a36]/85 p-4 space-y-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-sakuraSoft">
+              {heading} ({sanitizedDuos.length})
+            </p>
+            <p className="text-[11px] text-violet-200/75">
+              Creá las duplas que competirán en esta categoría. Si algún participante forma parte de una dupla, no podrá votarla.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                Integrante 1
+              </label>
+              <select
+                value={memberA}
+                onChange={(e) => setMemberA(e.target.value)}
+                className="w-full rounded-xl border border-violet-300/30 bg-violet-950/65 px-3 py-2 text-xs text-white focus:border-violet-300 focus:outline-none"
+              >
+                {PARTICIPANTS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                Integrante 2
+              </label>
+              <select
+                value={memberB}
+                onChange={(e) => setMemberB(e.target.value)}
+                className="w-full rounded-xl border border-violet-300/30 bg-violet-950/65 px-3 py-2 text-xs text-white focus:border-violet-300 focus:outline-none"
+              >
+                {PARTICIPANTS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/85 mb-1">
+                Apodo / Nombre de dupla (opcional)
+              </label>
+              <input
+                type="text"
+                value={duoLabel}
+                onChange={(e) => setDuoLabel(e.target.value)}
+                placeholder="Ej. Duo Sakurajima"
+                className="w-full rounded-xl border border-violet-300/30 bg-violet-950/50 px-3 py-2 text-xs text-white placeholder:text-violet-200/45 focus:border-violet-300 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {duoError && <p className="text-xs font-medium text-rose-300">{duoError}</p>}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleSaveDuo}
+              className="rounded-xl bg-fuchsia-500 px-4 py-2 text-xs font-bold text-white hover:bg-fuchsia-400"
+            >
+              {editingDuoId ? 'Guardar Cambios de Dupla' : '+ Añadir Dupla'}
+            </button>
+            {editingDuoId && (
+              <button
+                type="button"
+                onClick={resetDuoForm}
+                className="rounded-xl border border-violet-300/25 bg-violet-950/50 px-3 py-2 text-xs font-semibold text-lavenderMist hover:text-white"
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+
+          {sanitizedDuos.length > 0 && (
+            <div className="space-y-2 border-t border-violet-300/15 pt-3">
+              {sanitizedDuos.map((duo, idx) => {
+                const members = getDuoMembers(duo);
+                if (members.length < 2) return null;
+                return (
+                  <div
+                    key={duo.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/15 bg-obsidian/80 px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                      <span className="font-bold text-sakuraSoft">Dupla #{idx + 1}</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-violet-950/80 px-2.5 py-0.5 text-white font-semibold">
+                        <span style={{ color: members[0].accent }}>
+                          <KamonIcon id={members[0].id} className="h-3.5 w-3.5" />
+                        </span>
+                        {members[0].name}
+                        <span className="text-sakuraSoft">&amp;</span>
+                        <span style={{ color: members[1].accent }}>
+                          <KamonIcon id={members[1].id} className="h-3.5 w-3.5" />
+                        </span>
+                        {members[1].name}
+                      </span>
+                      {duo.label && (
+                        <span className="text-[11px] text-lavenderMist/85">· {duo.label}</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleEditDuo(duo)}
+                        className="rounded-lg border border-violet-300/25 bg-violet-950/70 px-2.5 py-1 text-[11px] font-semibold text-lavenderMist hover:text-white"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDuo(duo.id)}
+                        className="rounded-lg border border-rose-400/30 bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     function sanitizeClipsList(rawClips) {
       if (!Array.isArray(rawClips)) return [];
       return rawClips.map((clip) => {
@@ -342,11 +598,12 @@
         id: rawSub?.id || `sub-${Math.random().toString(36).slice(2, 8)}`,
         title: rawSub?.title || 'Subcategoría',
         jp: rawSub?.jp || '小部門',
-        categoryType: rawSub?.categoryType === 'quotes' ? 'quotes' : 'nominees',
+        categoryType: normalizeCategoryType(rawSub?.categoryType),
         description: rawSub?.description || 'Subcategoría oficial de la gala Nova Aomori 2026.',
         nominees: Array.isArray(rawSub?.nominees) && rawSub.nominees.length >= 2
           ? rawSub.nominees
           : fallbackNominees,
+        duos: sanitizeDuosList(rawSub?.duos),
         clips: sanitizeClipsList(rawSub?.clips),
         quotes: Array.isArray(rawSub?.quotes) ? rawSub.quotes : [],
       };
@@ -358,6 +615,9 @@
         const subs = Array.isArray(cat.subcategories) ? cat.subcategories : [];
         if (subs.length > 0) {
           for (const sub of subs) {
+            const subType = normalizeCategoryType(sub.categoryType);
+            const catType = normalizeCategoryType(cat.categoryType);
+            const effectiveType = subType !== 'nominees' ? subType : catType;
             targets.push({
               key: `${cat.id}::${sub.id}`,
               categoryId: cat.id,
@@ -367,11 +627,14 @@
               title: sub.title,
               jp: sub.jp || '小部門',
               fullLabel: `${cat.title} · ${sub.title}`,
-              categoryType: sub.categoryType === 'quotes' ? 'quotes' : (cat.categoryType === 'quotes' ? 'quotes' : 'nominees'),
+              categoryType: effectiveType,
               description: sub.description || cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
               nominees: Array.isArray(sub.nominees) && sub.nominees.length >= 2
                 ? sub.nominees
                 : (cat.nominees || PARTICIPANTS.map((p) => p.id)),
+              duos: Array.isArray(sub.duos) && sub.duos.length > 0
+                ? sanitizeDuosList(sub.duos)
+                : sanitizeDuosList(cat.duos),
               clips: Array.isArray(sub.clips) ? sub.clips : [],
               quotes: Array.isArray(sub.quotes) ? sub.quotes : [],
               isSubcategory: true,
@@ -387,11 +650,12 @@
             title: cat.title,
             jp: cat.jp || '特別部門',
             fullLabel: cat.title,
-            categoryType: cat.categoryType === 'quotes' ? 'quotes' : 'nominees',
+            categoryType: normalizeCategoryType(cat.categoryType),
             description: cat.description || 'Categoría oficial de la gala Nova Aomori 2026.',
             nominees: Array.isArray(cat.nominees) && cat.nominees.length >= 2
               ? cat.nominees
               : PARTICIPANTS.map((p) => p.id),
+            duos: sanitizeDuosList(cat.duos),
             clips: Array.isArray(cat.clips) ? cat.clips : [],
             quotes: Array.isArray(cat.quotes) ? cat.quotes : [],
             isSubcategory: false,
@@ -430,10 +694,14 @@
       return val;
     }
 
-    function WinnerGalaCard({ targetItem, winnerObj, votes, totalVotes, isRevealed, canReveal, onToggleReveal, revealSeq }) {
+    function WinnerGalaCard({ targetItem, winnerObj, winnerDuo, votes, totalVotes, isRevealed, canReveal, onToggleReveal, revealSeq }) {
       const shownVotes = useAnimatedVotes(isRevealed ? votes : 0, revealSeq);
       const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
       const shownPct = useAnimatedVotes(isRevealed ? pct : 0, revealSeq);
+
+      const isDuoWinner = targetItem.categoryType === 'duos' && Array.isArray(winnerDuo?.members) && winnerDuo.members.length === 2;
+      const duoMembers = isDuoWinner ? getDuoMembers(winnerDuo) : [];
+      const hasWinner = isDuoWinner ? duoMembers.length === 2 : Boolean(winnerObj);
 
       return (
         <div className="relative overflow-hidden rounded-3xl border border-violet-300/20 bg-gradient-to-br from-[#190b33]/90 via-[#130726]/90 to-[#0d041b]/95 p-6 sm:p-7 shadow-[0_12px_40px_rgba(9,3,20,0.65)] space-y-5">
@@ -447,6 +715,11 @@
                     ? `SUBCATEGORÍA · ${targetItem.categoryTitle}`
                     : 'GALARDÓN DE LA NOCHE'}
                 </span>
+                {targetItem.categoryType === 'duos' && (
+                  <span className="rounded-full border border-fuchsia-300/35 bg-fuchsia-950/60 px-2 py-0.5 text-[10px] text-sakuraSoft">
+                    DUPLA
+                  </span>
+                )}
               </div>
               <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-white">
                 {targetItem.title}
@@ -473,7 +746,7 @@
 
           <div className="h-px w-full bg-gradient-to-r from-violet-300/25 via-violet-300/10 to-transparent" />
 
-          {isRevealed && winnerObj ? (
+          {isRevealed && hasWinner ? (
             <div
               key={revealSeq}
               className="relative overflow-hidden rounded-2xl border border-violet-300/25 bg-gradient-to-r from-[#1d0d3b]/95 via-[#16092e]/95 to-[#120726]/95 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
@@ -516,33 +789,68 @@
               </span>
 
               <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                  <div
-                    className="winner-kamon-pop flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-2xl border border-violet-300/25 bg-[#0c041a]/90 shadow-[0_0_28px_rgba(244,114,182,0.18)]"
-                    style={{ color: winnerObj.accent }}
-                  >
-                    <KamonIcon id={winnerObj.id} className="w-14 h-14 sm:w-16 sm:h-16" />
-                  </div>
-
-                  <div className="space-y-1 min-w-0">
-                    <div className="winner-rise-1 inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-950/75 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-lavenderMist">
-                      <span>★</span>
-                      <span>GANADOR OFICIAL · 2026</span>
+                {isDuoWinner ? (
+                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                    <div className="flex items-center -space-x-3 shrink-0">
+                      {duoMembers.map((m) => (
+                        <div
+                          key={m.id}
+                          className="winner-kamon-pop flex h-20 w-20 sm:h-22 sm:w-22 items-center justify-center rounded-2xl border border-violet-300/30 bg-[#0c041a]/95 shadow-[0_0_24px_rgba(244,114,182,0.2)]"
+                          style={{ color: m.accent }}
+                        >
+                          <KamonIcon id={m.id} className="w-13 h-13 sm:w-15 sm:h-15" />
+                        </div>
+                      ))}
                     </div>
 
-                    <h4 className="winner-rise-1 font-display text-2xl sm:text-4xl font-bold uppercase tracking-wider text-white truncate">
-                      {winnerObj.name}
-                    </h4>
+                    <div className="space-y-1 min-w-0">
+                      <div className="winner-rise-1 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300/35 bg-fuchsia-950/75 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-sakuraSoft">
+                        <span>★</span>
+                        <span>GANADORES EN DUPLA · 2026</span>
+                      </div>
 
-                    <p className="winner-rise-2 text-xs sm:text-sm font-medium text-sakuraSoft/85">
-                      {winnerObj.titleJp}
-                    </p>
+                      <h4 className="winner-rise-1 font-display text-2xl sm:text-3xl font-bold uppercase tracking-wider text-white">
+                        {duoMembers[0].name} &amp; {duoMembers[1].name}
+                      </h4>
 
-                    <p className="winner-rise-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300/60 pt-0.5">
-                      CATEGORÍA: <span className="text-violet-100/80">{targetItem.fullLabel}</span>
-                    </p>
+                      <p className="winner-rise-2 text-xs sm:text-sm font-medium text-sakuraSoft/90">
+                        {winnerDuo.label ? `${winnerDuo.label} · ` : ''}Ambos participantes ganaron juntos ({duoMembers[0].titleJp} / {duoMembers[1].titleJp})
+                      </p>
+
+                      <p className="winner-rise-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300/60 pt-0.5">
+                        CATEGORÍA: <span className="text-violet-100/80">{targetItem.fullLabel}</span>
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                    <div
+                      className="winner-kamon-pop flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-2xl border border-violet-300/25 bg-[#0c041a]/90 shadow-[0_0_28px_rgba(244,114,182,0.18)]"
+                      style={{ color: winnerObj.accent }}
+                    >
+                      <KamonIcon id={winnerObj.id} className="w-14 h-14 sm:w-16 sm:h-16" />
+                    </div>
+
+                    <div className="space-y-1 min-w-0">
+                      <div className="winner-rise-1 inline-flex items-center gap-1.5 rounded-full border border-violet-300/30 bg-violet-950/75 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-lavenderMist">
+                        <span>★</span>
+                        <span>GANADOR OFICIAL · 2026</span>
+                      </div>
+
+                      <h4 className="winner-rise-1 font-display text-2xl sm:text-4xl font-bold uppercase tracking-wider text-white truncate">
+                        {winnerObj.name}
+                      </h4>
+
+                      <p className="winner-rise-2 text-xs sm:text-sm font-medium text-sakuraSoft/85">
+                        {winnerObj.titleJp}
+                      </p>
+
+                      <p className="winner-rise-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300/60 pt-0.5">
+                        CATEGORÍA: <span className="text-violet-100/80">{targetItem.fullLabel}</span>
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 <div className="winner-rise-2 shrink-0 rounded-2xl border border-violet-300/15 bg-[#0b0417]/85 px-5 py-4 lg:min-w-[235px]">
                   <div className="flex items-baseline justify-end gap-1.5">
@@ -571,9 +879,9 @@
           ) : (
             <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-5 text-xs text-violet-200/80">
               {canReveal ? (
-                <>Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.</>
+                <>Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar {targetItem.categoryType === 'duos' ? 'a la dupla ganadora' : 'al ganador'} en la ceremonia.</>
               ) : (
-                <>Sobre cerrado. Esperando a que el administrador revele al ganador.</>
+                <>Sobre cerrado. Esperando a que el administrador revele {targetItem.categoryType === 'duos' ? 'a la dupla ganadora' : 'al ganador'}.</>
               )}
             </div>
           )}
@@ -593,8 +901,9 @@
               : [];
             return {
               ...c,
-              categoryType: c.categoryType === 'quotes' ? 'quotes' : 'nominees',
+              categoryType: normalizeCategoryType(c.categoryType),
               nominees,
+              duos: sanitizeDuosList(c.duos),
               clips: sanitizeClipsList(c.clips),
               quotes: Array.isArray(c.quotes) ? c.quotes : [],
               subcategories,
@@ -644,12 +953,14 @@
         activeSubcategoryId: stateObj.activeSubcategoryId || '',
         categories: (stateObj.categories || []).map((cat) => ({
           ...cat,
-          categoryType: cat.categoryType === 'quotes' ? 'quotes' : 'nominees',
+          categoryType: normalizeCategoryType(cat.categoryType),
+          duos: sanitizeDuosList(cat.duos),
           clips: (cat.clips || []).map(serializeClip),
           quotes: Array.isArray(cat.quotes) ? cat.quotes : [],
           subcategories: (cat.subcategories || []).map((sub) => ({
             ...sub,
-            categoryType: sub.categoryType === 'quotes' ? 'quotes' : 'nominees',
+            categoryType: normalizeCategoryType(sub.categoryType),
+            duos: sanitizeDuosList(sub.duos),
             clips: (sub.clips || []).map(serializeClip),
             quotes: Array.isArray(sub.quotes) ? sub.quotes : [],
           })),
@@ -2315,6 +2626,7 @@
       const [subNominees, setSubNominees] = useState(() =>
         defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id)
       );
+      const [subDuos, setSubDuos] = useState([]);
       const [subClips, setSubClips] = useState([]);
       const [subQuotes, setSubQuotes] = useState([]);
       const [editingSubId, setEditingSubId] = useState(null);
@@ -2335,6 +2647,7 @@
         setSubCategoryType('nominees');
         setSubDescription('');
         setSubNominees(defaultNominees && defaultNominees.length >= 2 ? defaultNominees : PARTICIPANTS.map((p) => p.id));
+        setSubDuos([]);
         setSubClips([]);
         setSubQuotes([]);
         setEditingSubId(null);
@@ -2350,6 +2663,12 @@
           return;
         }
 
+        const cleanedSubDuos = sanitizeDuosList(subDuos);
+        if (subCategoryType === 'duos' && cleanedSubDuos.length < 1) {
+          setSubError('Añadí al menos una dupla en esta subcategoría de duplas.');
+          return;
+        }
+
         if (editingSubId) {
           onChangeSubcategories(
             subcategories.map((sub) =>
@@ -2361,6 +2680,7 @@
                     categoryType: subCategoryType,
                     description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
                     nominees: subNominees.length >= 2 ? subNominees : sub.nominees,
+                    duos: cleanedSubDuos,
                     clips: subClips,
                     quotes: subQuotes,
                   }
@@ -2375,6 +2695,7 @@
             categoryType: subCategoryType,
             description: subDescription.trim() || `Subcategoría de ${parentTitle}.`,
             nominees: subNominees.length >= 2 ? subNominees : PARTICIPANTS.map((p) => p.id),
+            duos: cleanedSubDuos,
             clips: subClips,
             quotes: subQuotes,
           };
@@ -2387,9 +2708,10 @@
         setEditingSubId(sub.id);
         setSubTitle(sub.title);
         setSubJp(sub.jp || '小部門');
-        setSubCategoryType(sub.categoryType === 'quotes' ? 'quotes' : 'nominees');
+        setSubCategoryType(normalizeCategoryType(sub.categoryType));
         setSubDescription(sub.description || '');
         setSubNominees(sub.nominees && sub.nominees.length >= 2 ? sub.nominees : PARTICIPANTS.map((p) => p.id));
+        setSubDuos(sanitizeDuosList(sub.duos));
         setSubClips(Array.isArray(sub.clips) ? sub.clips : []);
         setSubQuotes(Array.isArray(sub.quotes) ? sub.quotes : []);
         setSubError('');
@@ -2408,7 +2730,7 @@
                 Subcategorías de "{parentTitle}" ({subcategories.length})
               </p>
               <p className="text-[11px] text-violet-200/75">
-                Cada subcategoría tiene su propia votación, nominados y clips dentro de esta categoría.
+                Cada subcategoría tiene su propia votación, nominados, duplas y clips dentro de esta categoría.
               </p>
             </div>
           </div>
@@ -2425,6 +2747,11 @@
                       <span className="font-bold text-lavenderMist">
                         {parentId ? `Sub #${idx + 1}` : `#${idx + 1}`} · {sub.jp}
                       </span>
+                      {sub.categoryType === 'duos' && (
+                        <span className="rounded-full border border-fuchsia-300/30 bg-fuchsia-950/60 px-2 py-0.5 text-[10px] font-semibold text-sakuraSoft">
+                          {(sub.duos || []).length} duplas
+                        </span>
+                      )}
                       <span className="rounded-full border border-violet-300/20 bg-violet-950/70 px-2 py-0.5 text-[10px] text-violet-200">
                         {(sub.clips || []).length} {(sub.clips || []).length === 1 ? 'clip' : 'clips'}
                       </span>
@@ -2501,32 +2828,34 @@
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
-                Nominados en esta subcategoría ({subNominees.length})
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {PARTICIPANTS.map((p) => {
-                  const active = subNominees.includes(p.id);
-                  return (
-                    <button
-                      type="button"
-                      key={p.id}
-                      onClick={() => toggleSubNominee(p.id)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                        active
-                          ? 'bg-violet-500 text-white'
-                          : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
-                      }`}
-                    >
-                      {p.name}
-                    </button>
-                  );
-                })}
+            {subCategoryType !== 'duos' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-violet-200/80 mb-1">
+                  Nominados en esta subcategoría ({subNominees.length})
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PARTICIPANTS.map((p) => {
+                    const active = subNominees.includes(p.id);
+                    return (
+                      <button
+                        type="button"
+                        key={p.id}
+                        onClick={() => toggleSubNominee(p.id)}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                          active
+                            ? 'bg-violet-500 text-white'
+                            : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                        }`}
+                      >
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => setSubCategoryType('nominees')}
@@ -2541,6 +2870,18 @@
               </button>
               <button
                 type="button"
+                onClick={() => setSubCategoryType('duos')}
+                className={`rounded-xl border p-2.5 text-left transition ${
+                  subCategoryType === 'duos'
+                    ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                    : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                }`}
+              >
+                <p className="text-xs font-bold">Duplas (2 Personas)</p>
+                <p className="text-[10px] opacity-80">Votan duplas y ganan ambos juntos.</p>
+              </button>
+              <button
+                type="button"
                 onClick={() => setSubCategoryType('quotes')}
                 className={`rounded-xl border p-2.5 text-left transition ${
                   subCategoryType === 'quotes'
@@ -2552,6 +2893,14 @@
                 <p className="text-[10px] opacity-80">Frases con autor elegido de los nominados.</p>
               </button>
             </div>
+
+            {subCategoryType === 'duos' && (
+              <DuoEditorSection
+                duos={subDuos}
+                onChangeDuos={setSubDuos}
+                heading="Duplas de la Subcategoría"
+              />
+            )}
 
             {subCategoryType === 'quotes' ? (
               <QuoteEditorSection
@@ -2742,6 +3091,7 @@
       const [newCategoryType, setNewCategoryType] = useState('nominees');
       const [newCategoryDescription, setNewCategoryDescription] = useState('');
       const [newCategoryNominees, setNewCategoryNominees] = useState(() => PARTICIPANTS.map((p) => p.id));
+      const [newCategoryDuos, setNewCategoryDuos] = useState([]);
       const [newCategoryClips, setNewCategoryClips] = useState([]);
       const [newCategoryQuotes, setNewCategoryQuotes] = useState([]);
       const [newCategorySubcategories, setNewCategorySubcategories] = useState([]);
@@ -2752,6 +3102,7 @@
       const [editCategoryType, setEditCategoryType] = useState('nominees');
       const [editDescription, setEditDescription] = useState('');
       const [editNominees, setEditNominees] = useState([]);
+      const [editDuos, setEditDuos] = useState([]);
       const [editClips, setEditClips] = useState([]);
       const [editQuotes, setEditQuotes] = useState([]);
       const [editSubcategories, setEditSubcategories] = useState([]);
@@ -2805,6 +3156,9 @@
       const activeVotingItem = useMemo(() => {
         if (!activeCategory) return null;
         if (activeSubcategory) {
+          const subType = normalizeCategoryType(activeSubcategory.categoryType);
+          const catType = normalizeCategoryType(activeCategory.categoryType);
+          const effectiveType = subType !== 'nominees' ? subType : catType;
           return {
             key: `${activeCategory.id}::${activeSubcategory.id}`,
             categoryId: activeCategory.id,
@@ -2814,13 +3168,14 @@
             title: activeSubcategory.title,
             jp: activeSubcategory.jp || '小部門',
             fullLabel: `${activeCategory.title} · ${activeSubcategory.title}`,
-            categoryType: activeSubcategory.categoryType === 'quotes'
-              ? 'quotes'
-              : (activeCategory.categoryType === 'quotes' ? 'quotes' : 'nominees'),
+            categoryType: effectiveType,
             description: activeSubcategory.description || activeCategory.description || '',
             nominees: Array.isArray(activeSubcategory.nominees) && activeSubcategory.nominees.length >= 2
               ? activeSubcategory.nominees
               : (activeCategory.nominees || PARTICIPANTS.map((p) => p.id)),
+            duos: Array.isArray(activeSubcategory.duos) && activeSubcategory.duos.length > 0
+              ? sanitizeDuosList(activeSubcategory.duos)
+              : sanitizeDuosList(activeCategory.duos),
             clips: Array.isArray(activeSubcategory.clips) ? activeSubcategory.clips : [],
             quotes: Array.isArray(activeSubcategory.quotes) ? activeSubcategory.quotes : [],
             isSubcategory: true,
@@ -2835,11 +3190,12 @@
           title: activeCategory.title,
           jp: activeCategory.jp || '特別部門',
           fullLabel: activeCategory.title,
-          categoryType: activeCategory.categoryType === 'quotes' ? 'quotes' : 'nominees',
+          categoryType: normalizeCategoryType(activeCategory.categoryType),
           description: activeCategory.description || '',
           nominees: Array.isArray(activeCategory.nominees) && activeCategory.nominees.length >= 2
             ? activeCategory.nominees
             : PARTICIPANTS.map((p) => p.id),
+          duos: sanitizeDuosList(activeCategory.duos),
           clips: Array.isArray(activeCategory.clips) ? activeCategory.clips : [],
           quotes: Array.isArray(activeCategory.quotes) ? activeCategory.quotes : [],
           isSubcategory: false,
@@ -2856,9 +3212,10 @@
         for (const target of votingTargets) {
           const counts = {};
           for (const p of PARTICIPANTS) counts[p.id] = 0;
+          for (const d of target.duos || []) counts[d.id] = 0;
           const vMap = state.votesByCategory[target.key] || {};
-          Object.values(vMap).forEach((nomId) => {
-            if (counts[nomId] !== undefined) counts[nomId] += 1;
+          Object.values(vMap).forEach((choiceId) => {
+            if (counts[choiceId] !== undefined) counts[choiceId] += 1;
           });
           result[target.key] = counts;
         }
@@ -2883,13 +3240,30 @@
           return;
         }
         if (!selectedNominee) {
-          setFeedback({ type: 'error', text: 'Seleccioná a un nominado antes de emitir tu voto.' });
+          setFeedback({
+            type: 'error',
+            text: activeVotingItem.categoryType === 'duos'
+              ? 'Seleccioná una dupla antes de emitir tu voto.'
+              : 'Seleccioná a un nominado antes de emitir tu voto.',
+          });
           return;
         }
-        if (voterId === selectedNominee) {
+
+        if (activeVotingItem.categoryType === 'duos') {
+          const pickedDuo = (activeVotingItem.duos || []).find((d) => d.id === selectedNominee);
+          if (!pickedDuo) {
+            setFeedback({ type: 'error', text: 'La dupla seleccionada no es válida.' });
+            return;
+          }
+          if (Array.isArray(pickedDuo.members) && pickedDuo.members.includes(voterId)) {
+            setFeedback({ type: 'error', text: 'No podés votar a una dupla de la que formás parte.' });
+            return;
+          }
+        } else if (voterId === selectedNominee) {
           setFeedback({ type: 'error', text: 'No podés votarte a vos mismo. Elegí a otro participante.' });
           return;
         }
+
         if (hasAlreadyVoted) {
           setFeedback({ type: 'error', text: 'Voto bloqueado: ya emitiste tu voto aquí (1 voto por categoría/subcategoría).' });
           return;
@@ -2917,12 +3291,21 @@
 
         applySharedState(nextState, { pushToFirebase: true });
 
-        const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
-        setSelectedNominee('');
-        setFeedback({
-          type: 'success',
-          text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeVotingItem.fullLabel}".`,
-        });
+        if (activeVotingItem.categoryType === 'duos') {
+          const duoObj = (activeVotingItem.duos || []).find((d) => d.id === selectedNominee);
+          setSelectedNominee('');
+          setFeedback({
+            type: 'success',
+            text: `Voto registrado para la dupla ${duoObj ? getDuoDisplayName(duoObj) : selectedNominee} en "${activeVotingItem.fullLabel}".`,
+          });
+        } else {
+          const nomineeObj = PARTICIPANTS.find((p) => p.id === selectedNominee);
+          setSelectedNominee('');
+          setFeedback({
+            type: 'success',
+            text: `Voto registrado para ${nomineeObj ? nomineeObj.name : selectedNominee} en "${activeVotingItem.fullLabel}".`,
+          });
+        }
       }
 
       function handleSetPhase(phaseId) {
@@ -2980,6 +3363,12 @@
           setAdminNotice({ type: 'error', text: 'Ingresá un nombre para la categoría.' });
           return;
         }
+        const cleanedDuos = sanitizeDuosList(newCategoryDuos);
+        if (newCategoryType === 'duos' && newCategorySubcategories.length === 0 && cleanedDuos.length < 1) {
+          setAdminNotice({ type: 'error', text: 'Añadí al menos una dupla para crear una categoría de duplas.' });
+          return;
+        }
+
         const id = `${trimmedTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`;
         const created = {
           id,
@@ -2990,6 +3379,7 @@
             newCategoryDescription.trim() ||
             'Categoría oficial de la gala Nova Aomori 2026.',
           nominees: newCategoryNominees.length >= 2 ? newCategoryNominees : PARTICIPANTS.map((p) => p.id),
+          duos: cleanedDuos,
           clips: newCategoryClips,
           quotes: newCategoryQuotes,
           subcategories: newCategorySubcategories,
@@ -3012,6 +3402,7 @@
         setNewCategoryType('nominees');
         setNewCategoryDescription('');
         setNewCategoryNominees(PARTICIPANTS.map((p) => p.id));
+        setNewCategoryDuos([]);
         setNewCategoryClips([]);
         setNewCategoryQuotes([]);
         setNewCategorySubcategories([]);
@@ -3022,9 +3413,10 @@
         setEditingCategoryId(cat.id);
         setEditTitle(cat.title);
         setEditJp(cat.jp || '特別部門');
-        setEditCategoryType(cat.categoryType === 'quotes' ? 'quotes' : 'nominees');
+        setEditCategoryType(normalizeCategoryType(cat.categoryType));
         setEditDescription(cat.description || '');
         setEditNominees(cat.nominees && cat.nominees.length >= 2 ? cat.nominees : PARTICIPANTS.map((p) => p.id));
+        setEditDuos(sanitizeDuosList(cat.duos));
         setEditClips(Array.isArray(cat.clips) ? cat.clips : []);
         setEditQuotes(Array.isArray(cat.quotes) ? cat.quotes : []);
         setEditSubcategories(Array.isArray(cat.subcategories) ? cat.subcategories : []);
@@ -3038,6 +3430,7 @@
         setEditCategoryType('nominees');
         setEditDescription('');
         setEditNominees([]);
+        setEditDuos([]);
         setEditClips([]);
         setEditQuotes([]);
         setEditSubcategories([]);
@@ -3049,6 +3442,11 @@
         const trimmedTitle = editTitle.trim();
         if (!trimmedTitle) {
           setAdminNotice({ type: 'error', text: 'El título de la categoría no puede estar vacío.' });
+          return;
+        }
+        const cleanedDuos = sanitizeDuosList(editDuos);
+        if (editCategoryType === 'duos' && editSubcategories.length === 0 && cleanedDuos.length < 1) {
+          setAdminNotice({ type: 'error', text: 'Añadí al menos una dupla en esta categoría de duplas.' });
           return;
         }
 
@@ -3064,6 +3462,7 @@
                     categoryType: editCategoryType,
                     description: editDescription.trim() || 'Categoría oficial de la gala Nova Aomori 2026.',
                     nominees: editNominees.length >= 2 ? editNominees : cat.nominees,
+                    duos: cleanedDuos,
                     clips: editClips,
                     quotes: editQuotes,
                     subcategories: editSubcategories,
@@ -3340,7 +3739,7 @@
                         みんなで選ぶ · ¿Cómo funciona la gala?
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-violet-100/90">
-                        Elegí una categoría o subcategoría, mirá los clips y votá cuando estén abiertas las votaciones. Cada quien tiene <strong className="text-white">1 voto por categoría/subcategoría</strong> (sin autovoto) y al cerrarlas se revelan los ganadores en vivo.
+                        Elegí una categoría o subcategoría, mirá los clips y votá cuando estén abiertas las votaciones. Cada quien tiene <strong className="text-white">1 voto por categoría/subcategoría</strong> (sin autovoto ni voto a tu propia dupla) y al cerrarlas se revelan los ganadores en vivo.
                       </p>
                     </div>
 
@@ -3405,7 +3804,7 @@
                       No hay categorías creadas todavía
                     </p>
                     <p className="mx-auto max-w-md text-sm text-violet-200/80">
-                      Entrá al Panel de Administración para crear las categorías de votación, subcategorías, agregar clips y configurar los nominados.
+                      Entrá al Panel de Administración para crear las categorías de votación, subcategorías, duplas, agregar clips y configurar los nominados.
                     </p>
                     <button
                       type="button"
@@ -3423,6 +3822,9 @@
                       const clipCount = hasSubs
                         ? subs.reduce((acc, s) => acc + ((s.clips || []).length), 0)
                         : (Array.isArray(cat.clips) ? cat.clips.length : 0);
+                      const duoCount = hasSubs
+                        ? subs.reduce((acc, s) => acc + ((s.duos || []).length), 0)
+                        : (Array.isArray(cat.duos) ? cat.duos.length : 0);
                       const totalVotes = hasSubs
                         ? subs.reduce((acc, s) => acc + Object.keys(state.votesByCategory[`${cat.id}::${s.id}`] || {}).length, 0)
                         : Object.keys(state.votesByCategory[cat.id] || {}).length;
@@ -3447,6 +3849,11 @@
                                 <span className="text-xs font-semibold uppercase tracking-widest text-lavenderMist">
                                   #{idx + 1} · {cat.jp}
                                 </span>
+                                {(cat.categoryType === 'duos' || duoCount > 0) && (
+                                  <span className="rounded-full border border-fuchsia-300/35 bg-fuchsia-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
+                                    Duplas
+                                  </span>
+                                )}
                                 {hasSubs && (
                                   <span className="rounded-full border border-fuchsia-300/30 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
                                     {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
@@ -3489,7 +3896,9 @@
 
                           <div className="flex items-center justify-between border-t border-violet-300/10 pt-3 text-xs text-violet-200/75">
                             <span>
-                              {hasSubs
+                              {cat.categoryType === 'duos'
+                                ? `${(cat.duos || []).length} ${(cat.duos || []).length === 1 ? 'dupla' : 'duplas'}`
+                                : hasSubs
                                 ? `${subs.length} subcategorías`
                                 : `${(cat.nominees || []).length} nominados`}
                             </span>
@@ -3744,7 +4153,7 @@
                             </div>
                           ) : (
                             <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/30 p-3.5 text-xs text-emerald-200">
-                              Tenés disponible <strong>1 voto</strong> para {activeVotingItem.isSubcategory ? 'esta subcategoría' : 'esta categoría'} (sin autovoto).
+                              Tenés disponible <strong>1 voto</strong> para {activeVotingItem.isSubcategory ? 'esta subcategoría' : 'esta categoría'} (sin autovoto{activeVotingItem.categoryType === 'duos' ? ' ni voto a tu dupla' : ''}).
                             </div>
                           )}
 
@@ -3775,49 +4184,112 @@
 
                         <div className="space-y-3 md:col-span-7">
                           <p className="text-xs font-semibold uppercase tracking-wider text-violet-100">
-                            2. {canUsersVote ? 'Elegí el mejor nominado / clip' : 'Nominados y conteo'}
+                            2. {activeVotingItem.categoryType === 'duos'
+                              ? (canUsersVote ? 'Elegí la mejor dupla' : 'Duplas y conteo')
+                              : (canUsersVote ? 'Elegí el mejor nominado / clip' : 'Nominados y conteo')}
                           </p>
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {(activeVotingItem.nominees || []).map((nomId) => {
-                              const nom = PARTICIPANTS.find((p) => p.id === nomId);
-                              if (!nom) return null;
-                              const isSelf = nom.id === voterId;
-                              const isPicked = selectedNominee === nom.id;
-                              const currentCount = (voteCountsByTarget[votingKey] || {})[nom.id] || 0;
-                              const disabledCard = isSelf || hasAlreadyVoted || !canUsersVote;
 
-                              return (
-                                <button
-                                  type="button"
-                                  key={nom.id}
-                                  disabled={disabledCard}
-                                  onClick={() => setSelectedNominee(nom.id)}
-                                  className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
-                                    isPicked
-                                      ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
-                                      : disabledCard
-                                      ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
-                                      : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <div style={{ color: nom.accent }}>
-                                      <KamonIcon id={nom.id} className="w-11 h-11" />
+                          {activeVotingItem.categoryType === 'duos' ? (
+                            (activeVotingItem.duos || []).length === 0 ? (
+                              <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-5 text-xs text-violet-200/75">
+                                Esta categoría de duplas todavía no tiene duplas cargadas. Agregalas desde el Panel de Admin.
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {(activeVotingItem.duos || []).map((duo) => {
+                                  const members = getDuoMembers(duo);
+                                  if (members.length < 2) return null;
+                                  const isOwnDuo = Array.isArray(duo.members) && duo.members.includes(voterId);
+                                  const isPicked = selectedNominee === duo.id;
+                                  const currentCount = (voteCountsByTarget[votingKey] || {})[duo.id] || 0;
+                                  const disabledCard = isOwnDuo || hasAlreadyVoted || !canUsersVote;
+
+                                  return (
+                                    <button
+                                      type="button"
+                                      key={duo.id}
+                                      disabled={disabledCard}
+                                      onClick={() => setSelectedNominee(duo.id)}
+                                      className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
+                                        isPicked
+                                          ? 'border-fuchsia-300 bg-fuchsia-600/35 shadow-[0_0_20px_rgba(217,70,239,0.3)]'
+                                          : disabledCard
+                                          ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
+                                          : 'border-violet-300/15 bg-obsidian/70 hover:border-fuchsia-300/45'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-3 min-w-0">
+                                        <div className="flex items-center -space-x-2 shrink-0">
+                                          <div style={{ color: members[0].accent }}>
+                                            <KamonIcon id={members[0].id} className="w-10 h-10" />
+                                          </div>
+                                          <div style={{ color: members[1].accent }}>
+                                            <KamonIcon id={members[1].id} className="w-10 h-10" />
+                                          </div>
+                                        </div>
+                                        <div className="min-w-0">
+                                          <p className="font-sans text-sm sm:text-base font-bold tracking-wide text-white truncate">
+                                            {members[0].name} &amp; {members[1].name}
+                                          </p>
+                                          {duo.label && (
+                                            <p className="text-[11px] text-sakuraSoft/85 truncate">{duo.label}</p>
+                                          )}
+                                          {isOwnDuo && canUsersVote && (
+                                            <p className="text-[11px] text-violet-200/80">Formás parte de esta dupla</p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <span className="ml-2 shrink-0 rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
+                                        {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )
+                          ) : (
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              {(activeVotingItem.nominees || []).map((nomId) => {
+                                const nom = PARTICIPANTS.find((p) => p.id === nomId);
+                                if (!nom) return null;
+                                const isSelf = nom.id === voterId;
+                                const isPicked = selectedNominee === nom.id;
+                                const currentCount = (voteCountsByTarget[votingKey] || {})[nom.id] || 0;
+                                const disabledCard = isSelf || hasAlreadyVoted || !canUsersVote;
+
+                                return (
+                                  <button
+                                    type="button"
+                                    key={nom.id}
+                                    disabled={disabledCard}
+                                    onClick={() => setSelectedNominee(nom.id)}
+                                    className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
+                                      isPicked
+                                        ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
+                                        : disabledCard
+                                        ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
+                                        : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-3">
+                                      <div style={{ color: nom.accent }}>
+                                        <KamonIcon id={nom.id} className="w-11 h-11" />
+                                      </div>
+                                      <div>
+                                        <p className="font-sans text-base font-bold tracking-wide text-white">{nom.name}</p>
+                                        {isSelf && canUsersVote && (
+                                          <p className="text-[11px] text-violet-200/80">Auto-voto deshabilitado</p>
+                                        )}
+                                      </div>
                                     </div>
-                                    <div>
-                                      <p className="font-sans text-base font-bold tracking-wide text-white">{nom.name}</p>
-                                      {isSelf && canUsersVote && (
-                                        <p className="text-[11px] text-violet-200/80">Auto-voto deshabilitado</p>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <span className="rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
-                                    {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+                                    <span className="rounded-lg border border-violet-300/15 bg-violet-950/65 px-2.5 py-1 text-xs font-semibold text-lavenderMist">
+                                      {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       </form>
                     </div>
@@ -3851,19 +4323,44 @@
                   <div className="space-y-6">
                     {votingTargets.map((targetItem) => {
                       const counts = voteCountsByTarget[targetItem.key] || {};
+                      const totalTargetVotes = Object.values(counts).reduce((acc, n) => acc + (Number(n) || 0), 0);
+                      const isRevealed = Boolean(state.revealedWinners[targetItem.key]);
+
+                      if (targetItem.categoryType === 'duos') {
+                        const duoList = sanitizeDuosList(targetItem.duos);
+                        const sortedDuos = [...duoList]
+                          .map((d) => ({ duo: d, votes: counts[d.id] || 0 }))
+                          .sort((a, b) => b.votes - a.votes);
+                        const leaderDuoEntry = sortedDuos[0];
+
+                        return (
+                          <WinnerGalaCard
+                            key={targetItem.key}
+                            targetItem={targetItem}
+                            winnerObj={null}
+                            winnerDuo={leaderDuoEntry ? leaderDuoEntry.duo : null}
+                            votes={leaderDuoEntry ? leaderDuoEntry.votes : 0}
+                            totalVotes={totalTargetVotes}
+                            isRevealed={isRevealed}
+                            canReveal={canUsersRevealWinners}
+                            onToggleReveal={() => handleToggleRevealWinner(targetItem.key)}
+                            revealSeq={revealSeqByCat[targetItem.key] || 0}
+                          />
+                        );
+                      }
+
                       const sorted = [...(targetItem.nominees || [])]
                         .map((id) => ({ id, votes: counts[id] || 0 }))
                         .sort((a, b) => b.votes - a.votes);
                       const leader = sorted[0];
                       const winnerObj = PARTICIPANTS.find((p) => p.id === leader?.id);
-                      const totalTargetVotes = Object.values(counts).reduce((acc, n) => acc + (Number(n) || 0), 0);
-                      const isRevealed = Boolean(state.revealedWinners[targetItem.key]);
 
                       return (
                         <WinnerGalaCard
                           key={targetItem.key}
                           targetItem={targetItem}
                           winnerObj={winnerObj}
+                          winnerDuo={null}
                           votes={leader ? leader.votes : 0}
                           totalVotes={totalTargetVotes}
                           isRevealed={isRevealed}
@@ -3904,7 +4401,7 @@
                     <div>
                       <h3 className="font-display text-lg font-bold text-white">Acceso Restringido</h3>
                       <p className="mt-1 text-xs text-violet-200/75">
-                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subcategorías, subir clips y controlar la gala.
+                        Ingresá la clave de organizador para crear, editar o eliminar categorías, subcategorías, duplas, subir clips y controlar la gala.
                       </p>
                     </div>
                     <input
@@ -4009,7 +4506,7 @@
                           <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
                             Tipo de categoría
                           </label>
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                             <button
                               type="button"
                               onClick={() => setNewCategoryType('nominees')}
@@ -4021,6 +4518,18 @@
                             >
                               <p className="text-xs font-bold">Nominados / Clips</p>
                               <p className="text-[11px] opacity-80">Votan entre participantes y videos/clips.</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setNewCategoryType('duos')}
+                              className={`rounded-xl border p-3 text-left transition ${
+                                newCategoryType === 'duos'
+                                  ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                  : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">Duplas (2 Personas)</p>
+                              <p className="text-[11px] opacity-80">Votan duplas y ganan ambos juntos.</p>
                             </button>
                             <button
                               type="button"
@@ -4050,30 +4559,38 @@
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
-                            Nominados habilitados ({newCategoryNominees.length})
-                          </label>
-                          <div className="flex flex-wrap gap-1.5">
-                            {PARTICIPANTS.map((p) => {
-                              const active = newCategoryNominees.includes(p.id);
-                              return (
-                                <button
-                                  type="button"
-                                  key={p.id}
-                                  onClick={() => toggleNomineeSelection(newCategoryNominees, setNewCategoryNominees, p.id)}
-                                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                                    active
-                                      ? 'bg-violet-500 text-white'
-                                      : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
-                                  }`}
-                                >
-                                  {p.name}
-                                </button>
-                              );
-                            })}
+                        {newCategoryType === 'duos' ? (
+                          <DuoEditorSection
+                            duos={newCategoryDuos}
+                            onChangeDuos={setNewCategoryDuos}
+                            heading="Duplas de la Nueva Categoría"
+                          />
+                        ) : (
+                          <div>
+                            <label className="block text-xs font-semibold text-violet-200/85 mb-1.5">
+                              Nominados habilitados ({newCategoryNominees.length})
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {PARTICIPANTS.map((p) => {
+                                const active = newCategoryNominees.includes(p.id);
+                                return (
+                                  <button
+                                    type="button"
+                                    key={p.id}
+                                    onClick={() => toggleNomineeSelection(newCategoryNominees, setNewCategoryNominees, p.id)}
+                                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                      active
+                                        ? 'bg-violet-500 text-white'
+                                        : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                                    }`}
+                                  >
+                                    {p.name}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
+                        )}
 
                         {newCategoryType === 'quotes' ? (
                           <QuoteEditorSection
@@ -4171,32 +4688,40 @@
                                       />
                                     </div>
 
-                                    <div>
-                                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
-                                        Nominados ({editNominees.length})
-                                      </label>
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {PARTICIPANTS.map((p) => {
-                                          const active = editNominees.includes(p.id);
-                                          return (
-                                            <button
-                                              type="button"
-                                              key={p.id}
-                                              onClick={() => toggleNomineeSelection(editNominees, setEditNominees, p.id)}
-                                              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                                                active
-                                                  ? 'bg-violet-500 text-white'
-                                                  : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
-                                              }`}
-                                            >
-                                              {p.name}
-                                            </button>
-                                          );
-                                        })}
+                                    {editCategoryType === 'duos' ? (
+                                      <DuoEditorSection
+                                        duos={editDuos}
+                                        onChangeDuos={setEditDuos}
+                                        heading="Duplas de esta Categoría"
+                                      />
+                                    ) : (
+                                      <div>
+                                        <label className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200/80 mb-1">
+                                          Nominados ({editNominees.length})
+                                        </label>
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {PARTICIPANTS.map((p) => {
+                                            const active = editNominees.includes(p.id);
+                                            return (
+                                              <button
+                                                type="button"
+                                                key={p.id}
+                                                onClick={() => toggleNomineeSelection(editNominees, setEditNominees, p.id)}
+                                                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                                  active
+                                                    ? 'bg-violet-500 text-white'
+                                                    : 'border border-violet-300/20 bg-obsidian/70 text-violet-200/70'
+                                                }`}
+                                              >
+                                                {p.name}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
                                       </div>
-                                    </div>
+                                    )}
 
-                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                                       <button
                                         type="button"
                                         onClick={() => setEditCategoryType('nominees')}
@@ -4208,6 +4733,18 @@
                                       >
                                         <p className="text-xs font-bold">Nominados / Clips</p>
                                         <p className="text-[10px] opacity-80">Votan entre participantes y videos/clips.</p>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditCategoryType('duos')}
+                                        className={`rounded-xl border p-2.5 text-left transition ${
+                                          editCategoryType === 'duos'
+                                            ? 'border-fuchsia-300 bg-fuchsia-500/30 text-white'
+                                            : 'border-violet-300/15 bg-obsidian/70 text-violet-200/75 hover:border-violet-300/35'
+                                        }`}
+                                      >
+                                        <p className="text-xs font-bold">Duplas (2 Personas)</p>
+                                        <p className="text-[10px] opacity-80">Votan duplas y ganan ambos juntos.</p>
                                       </button>
                                       <button
                                         type="button"
@@ -4228,13 +4765,13 @@
                                         quotes={editQuotes}
                                         onChangeQuotes={setEditQuotes}
                                         allowedParticipantIds={editNominees}
-                                        heading="Frases / Textos de esta Categoría"
+                                        heading="Frases / Textos para Votar en esta Categoría"
                                       />
                                     ) : (
                                       <ClipEditorSection
                                         clips={editClips}
                                         onChangeClips={setEditClips}
-                                        heading="Clips Directos de esta Categoría"
+                                        heading="Clips de la Categoría"
                                       />
                                     )}
 
@@ -4246,7 +4783,7 @@
                                       onChangeSubcategories={setEditSubcategories}
                                     />
 
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap gap-2 pt-1">
                                       <button
                                         type="submit"
                                         className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-bold text-white hover:bg-violet-400"
@@ -4264,41 +4801,41 @@
                                   </form>
                                 ) : (
                                   <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div className="space-y-1">
+                                    <div className="space-y-1 min-w-0">
                                       <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-xs font-bold text-lavenderMist">
                                           #{idx + 1} · {cat.jp}
                                         </span>
+                                        {cat.categoryType === 'duos' && (
+                                          <span className="rounded-full border border-fuchsia-300/35 bg-fuchsia-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
+                                            {(cat.duos || []).length} duplas
+                                          </span>
+                                        )}
                                         {subs.length > 0 && (
-                                          <span className="rounded-full border border-fuchsia-300/25 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] text-sakuraSoft">
+                                          <span className="rounded-full border border-fuchsia-300/30 bg-fuchsia-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-sakuraSoft">
                                             {subs.length} {subs.length === 1 ? 'subcategoría' : 'subcategorías'}
                                           </span>
                                         )}
-                                        <span className="rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-[11px] text-violet-200">
+                                        <span className="rounded-full border border-violet-300/25 bg-violet-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-violet-100">
                                           {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
                                         </span>
                                       </div>
                                       <h4 className="font-display text-lg font-bold text-white">{cat.title}</h4>
                                       <p className="text-xs text-violet-200/80">{cat.description}</p>
-                                      {subs.length > 0 && (
-                                        <p className="text-[11px] text-lavenderMist/80">
-                                          Subcategorías: {subs.map((s) => s.title).join(' · ')}
-                                        </p>
-                                      )}
                                     </div>
 
                                     <div className="flex items-center gap-2">
                                       <button
                                         type="button"
                                         onClick={() => startEditingCategory(cat)}
-                                        className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:text-white"
+                                        className="rounded-xl border border-violet-300/30 bg-violet-950/60 px-3.5 py-1.5 text-xs font-semibold text-lavenderMist hover:border-violet-200/60 hover:text-white"
                                       >
                                         Editar
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleDeleteCategory(cat.id)}
-                                        className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/50"
+                                        className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/55"
                                       >
                                         Eliminar
                                       </button>
@@ -4315,10 +4852,6 @@
                 )}
               </section>
             )}
-
-            <footer className="border-t border-violet-300/10 pt-6 pb-2 text-center text-[11px] tracking-[0.2em] uppercase text-violet-200/50">
-              Nova Aomori Server · 7 Kamon · Gala 2026
-            </footer>
           </main>
 
           <CinemaClipModal clip={cinemaClip} onClose={() => setCinemaClip(null)} />
