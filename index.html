@@ -294,11 +294,17 @@
     const INITIAL_CATEGORIES = [];
 
     const PHASES = [
-      { id: 'previa', label: 'Previa en Aomori' },
+      { id: 'solo_vista', label: 'Solo Vista (Sin Votar)' },
       { id: 'votacion', label: 'Votaciones Abiertas' },
-      { id: 'ceremonia', label: 'Ceremonia en Vivo' },
-      { id: 'resultados', label: 'Resultados Finales' },
+      { id: 'ganadores', label: 'Votaciones Cerradas · Ganadores' },
     ];
+
+    function normalizePhaseId(rawPhase) {
+      if (rawPhase === 'solo_vista' || rawPhase === 'previa') return 'solo_vista';
+      if (rawPhase === 'votacion') return 'votacion';
+      if (rawPhase === 'ganadores' || rawPhase === 'ceremonia' || rawPhase === 'resultados') return 'ganadores';
+      return 'votacion';
+    }
 
     const DEFAULT_STATE = {
       phase: 'votacion',
@@ -424,7 +430,7 @@
       return val;
     }
 
-    function WinnerGalaCard({ targetItem, winnerObj, votes, totalVotes, isRevealed, onToggleReveal, revealSeq }) {
+    function WinnerGalaCard({ targetItem, winnerObj, votes, totalVotes, isRevealed, canReveal, onToggleReveal, revealSeq }) {
       const shownVotes = useAnimatedVotes(isRevealed ? votes : 0, revealSeq);
       const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
       const shownPct = useAnimatedVotes(isRevealed ? pct : 0, revealSeq);
@@ -450,13 +456,19 @@
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={onToggleReveal}
-              className="shrink-0 rounded-xl border border-violet-300/30 bg-violet-950/65 px-4 py-1.5 text-xs font-semibold text-lavenderMist transition hover:border-violet-200/60 hover:bg-violet-900/70 hover:text-white"
-            >
-              {isRevealed ? 'Ocultar' : 'Revelar'}
-            </button>
+            {canReveal ? (
+              <button
+                type="button"
+                onClick={onToggleReveal}
+                className="shrink-0 rounded-xl border border-violet-300/30 bg-violet-950/65 px-4 py-1.5 text-xs font-semibold text-lavenderMist transition hover:border-violet-200/60 hover:bg-violet-900/70 hover:text-white"
+              >
+                {isRevealed ? 'Ocultar' : 'Revelar'}
+              </button>
+            ) : (
+              <span className="shrink-0 rounded-xl border border-violet-300/15 bg-violet-950/40 px-3.5 py-1.5 text-[11px] font-semibold text-violet-200/65">
+                {isRevealed ? 'Revelado por Admin' : 'Solo Admin revela'}
+              </span>
+            )}
           </div>
 
           <div className="h-px w-full bg-gradient-to-r from-violet-300/25 via-violet-300/10 to-transparent" />
@@ -558,7 +570,11 @@
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-violet-300/20 bg-obsidian/55 p-5 text-xs text-violet-200/80">
-              Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.
+              {canReveal ? (
+                <>Sobre cerrado. Pulsa <strong>Revelar</strong> para anunciar al ganador en la ceremonia.</>
+              ) : (
+                <>Sobre cerrado. Esperando a que el administrador revele al ganador.</>
+              )}
             </div>
           )}
         </div>
@@ -586,7 +602,7 @@
           })
         : [];
 
-      const validPhase = PHASES.some((p) => p.id === raw.phase) ? raw.phase : 'votacion';
+      const validPhase = normalizePhaseId(raw.phase);
       const activeCat = (raw.activeCategoryId && cats.find((c) => c.id === raw.activeCategoryId))
         || cats[0]
         || null;
@@ -623,7 +639,7 @@
 
     function buildFirebasePayload(stateObj) {
       return {
-        phase: stateObj.phase,
+        phase: normalizePhaseId(stateObj.phase),
         activeCategoryId: stateObj.activeCategoryId,
         activeSubcategoryId: stateObj.activeSubcategoryId || '',
         categories: (stateObj.categories || []).map((cat) => ({
@@ -1460,7 +1476,7 @@
       );
     }
 
-    function ClipPlayerCard({ clip, onOpenCinema, onPickNominee, isNomineeSelected = false }) {
+    function ClipPlayerCard({ clip, onOpenCinema, onPickNominee, isNomineeSelected = false, canVote = true }) {
       const [isOpen, setIsOpen] = useState(true);
       const parsed = useMemo(() => parseVideoUrl(clip?.url), [clip?.url]);
 
@@ -1481,7 +1497,7 @@
                   {protagonist.name}
                 </span>
               )}
-              {protagonist && onPickNominee && (
+              {protagonist && onPickNominee && canVote && (
                 <button
                   type="button"
                   onClick={() => onPickNominee(protagonist.id)}
@@ -2594,24 +2610,27 @@
 
       const [syncStatus, setSyncStatus] = useState('conectando');
       const skipNextPushRef = useRef(false);
+      const prevRemotePhaseRef = useRef(state.phase);
+      const [activeTab, setActiveTab] = useState('inicio');
 
       const applySharedState = useCallback((nextState, { pushToFirebase = true } = {}) => {
-        const stamped = {
+        const normalizedNext = {
           ...nextState,
+          phase: normalizePhaseId(nextState.phase),
           updatedAt: Date.now(),
         };
         if (!pushToFirebase) {
           skipNextPushRef.current = true;
         }
-        setState(stamped);
+        setState(normalizedNext);
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildFirebasePayload(stamped)));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(buildFirebasePayload(normalizedNext)));
         } catch {
           // Ignorar error de almacenamiento
         }
         if (pushToFirebase) {
           setSyncStatus('guardando');
-          pushRemoteState(stamped)
+          pushRemoteState(normalizedNext)
             .then(() => setSyncStatus('sincronizado'))
             .catch((err) => {
               console.warn('Error sincronizando con Firebase:', err);
@@ -2629,6 +2648,10 @@
             if (!active) return;
             if (remote) {
               skipNextPushRef.current = true;
+              prevRemotePhaseRef.current = remote.phase;
+              if (remote.phase === 'ganadores') {
+                setActiveTab('ganadores');
+              }
               setState((localPrev) => {
                 if ((remote.updatedAt || 0) >= (localPrev.updatedAt || 0)) {
                   return remote;
@@ -2656,6 +2679,12 @@
             setState((current) => {
               if ((remote.updatedAt || 0) > (current.updatedAt || 0)) {
                 skipNextPushRef.current = true;
+                if (remote.phase !== prevRemotePhaseRef.current) {
+                  prevRemotePhaseRef.current = remote.phase;
+                  if (remote.phase === 'ganadores') {
+                    setActiveTab('ganadores');
+                  }
+                }
                 return remote;
               }
               return current;
@@ -2702,7 +2731,6 @@
         });
       }, [state.categories]);
 
-      const [activeTab, setActiveTab] = useState('inicio');
       const [voterId, setVoterId] = useState('hsuebi');
       const [selectedNominee, setSelectedNominee] = useState('');
       const [feedback, setFeedback] = useState(null);
@@ -2732,6 +2760,9 @@
       const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
       const [adminInput, setAdminInput] = useState('');
       const [adminError, setAdminError] = useState('');
+
+      const canUsersVote = state.phase === 'votacion';
+      const canUsersRevealWinners = isAdminUnlocked;
 
       const votingTargets = useMemo(() => buildVotingTargets(state.categories), [state.categories]);
 
@@ -2842,8 +2873,13 @@
           setFeedback({ type: 'error', text: 'No hay categorías disponibles para votar.' });
           return;
         }
-        if (state.phase !== 'votacion') {
-          setFeedback({ type: 'error', text: 'Las votaciones no están abiertas en esta fase de la gala.' });
+        if (!canUsersVote) {
+          setFeedback({
+            type: 'error',
+            text: state.phase === 'ganadores'
+              ? 'Las votaciones están cerradas. Ya estamos en la sala de ganadores.'
+              : 'Modo solo vista: las votaciones están bloqueadas por el administrador.',
+          });
           return;
         }
         if (!selectedNominee) {
@@ -2891,7 +2927,17 @@
 
       function handleSetPhase(phaseId) {
         if (!isAdminUnlocked) return;
-        applySharedState({ ...state, phase: phaseId }, { pushToFirebase: true });
+        const nextPhase = normalizePhaseId(phaseId);
+        prevRemotePhaseRef.current = nextPhase;
+        applySharedState({ ...state, phase: nextPhase }, { pushToFirebase: true });
+        if (nextPhase === 'ganadores') {
+          setActiveTab('ganadores');
+        }
+        const phaseObj = PHASES.find((p) => p.id === nextPhase);
+        setAdminNotice({
+          type: 'success',
+          text: `Estado actualizado a "${phaseObj ? phaseObj.label : nextPhase}" para todos los usuarios.`,
+        });
       }
 
       function handleSelectCategory(catId, subId = '') {
@@ -3076,6 +3122,7 @@
       }
 
       function handleToggleRevealWinner(targetKey) {
+        if (!isAdminUnlocked) return;
         const nextRevealed = !state.revealedWinners[targetKey];
         if (nextRevealed) {
           setRevealSeqByCat((seqPrev) => ({
@@ -3274,7 +3321,7 @@
 
                   <div className="space-y-5 md:col-span-6">
                     <div className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-violet-950/50 px-3.5 py-1 text-xs font-medium text-lavenderMist">
-                      <span>Fase actual:</span>
+                      <span>Estado actual:</span>
                       <strong className="text-white">
                         {PHASES.find((p) => p.id === state.phase)?.label}
                       </strong>
@@ -3293,16 +3340,16 @@
                         みんなで選ぶ · ¿Cómo funciona la gala?
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-violet-100/90">
-                        Elegí una categoría o subcategoría, mirá los clips y votá por tus amigos. Cada quien tiene <strong className="text-white">1 voto por categoría/subcategoría</strong> (sin autovoto) para elegir juntos a los ganadores de la noche.
+                        Elegí una categoría o subcategoría, mirá los clips y votá cuando estén abiertas las votaciones. Cada quien tiene <strong className="text-white">1 voto por categoría/subcategoría</strong> (sin autovoto) y al cerrarlas se revelan los ganadores en vivo.
                       </p>
                     </div>
 
                     <div className="flex flex-wrap gap-3 pt-2">
                       <button
-                        onClick={() => setActiveTab('votaciones')}
+                        onClick={() => setActiveTab(state.phase === 'ganadores' ? 'ganadores' : 'votaciones')}
                         className="rounded-xl bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(168,85,247,0.4)] transition hover:bg-violet-400"
                       >
-                        Ir a Votar Ahora
+                        {state.phase === 'ganadores' ? 'Ir a Ganadores' : 'Ir a Votaciones'}
                       </button>
                       <button
                         onClick={() => setActiveTab('categorias')}
@@ -3416,7 +3463,7 @@
                               </h3>
                             </div>
                             <span className="rounded-lg bg-violet-500 px-3.5 py-1.5 text-xs font-semibold text-white group-hover:bg-violet-400">
-                              Abrir y Votar →
+                              {canUsersVote ? 'Abrir y Votar →' : 'Ver Categoría →'}
                             </span>
                           </div>
 
@@ -3476,6 +3523,25 @@
                   </div>
                 ) : (
                   <>
+                    {!canUsersVote && (
+                      <div className="rounded-2xl border border-amber-400/35 bg-amber-950/35 px-4 py-3 text-xs font-medium text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          {state.phase === 'ganadores'
+                            ? 'Las votaciones están cerradas. Ya pasamos a la sala de ganadores.'
+                            : 'Modo solo vista activo: podés explorar las categorías y clips, pero no votar hasta que el admin abra las votaciones.'}
+                        </span>
+                        {state.phase === 'ganadores' && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('ganadores')}
+                            className="rounded-lg bg-amber-400/20 border border-amber-300/40 px-3 py-1 text-[11px] font-bold text-amber-100 hover:bg-amber-400/30"
+                          >
+                            Ver Ganadores →
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <button
                         type="button"
@@ -3552,7 +3618,7 @@
                               Clips ({activeVotingItem.clips.length})
                             </h3>
                             <span className="text-xs text-violet-200/75">
-                              Mirá los clips y elegí el mejor voto abajo
+                              {canUsersVote ? 'Mirá los clips y elegí el mejor voto abajo' : 'Modo solo vista de clips'}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -3560,9 +3626,10 @@
                               <ClipPlayerCard
                                 key={clip.id || cIdx}
                                 clip={clip}
+                                canVote={canUsersVote}
                                 onOpenCinema={(targetClip) => setCinemaClip(targetClip)}
                                 onPickNominee={(nomId) => {
-                                  if (!hasAlreadyVoted && nomId !== voterId) {
+                                  if (canUsersVote && !hasAlreadyVoted && nomId !== voterId) {
                                     setSelectedNominee(nomId);
                                   }
                                 }}
@@ -3582,13 +3649,13 @@
                               Frases / Textos ({activeVotingItem.quotes.length})
                             </h3>
                             <span className="text-xs text-violet-200/75">
-                              Hacé clic en el autor de una frase para preseleccionarlo
+                              {canUsersVote ? 'Hacé clic en el autor de una frase para preseleccionarlo' : 'Votaciones cerradas'}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                             {activeVotingItem.quotes.map((q, qIdx) => {
                               const authorObj = q.authorId ? PARTICIPANTS.find((p) => p.id === q.authorId) || null : null;
-                              const canPick = Boolean(authorObj && !hasAlreadyVoted && authorObj.id !== voterId);
+                              const canPick = Boolean(canUsersVote && authorObj && !hasAlreadyVoted && authorObj.id !== voterId);
                               const isPicked = Boolean(authorObj && selectedNominee === authorObj.id);
                               return (
                                 <div
@@ -3613,7 +3680,7 @@
                                       {q.context && <span>· {q.context}</span>}
                                     </div>
 
-                                    {authorObj && (
+                                    {authorObj && canUsersVote && (
                                       <button
                                         type="button"
                                         disabled={!canPick}
@@ -3645,12 +3712,13 @@
                             </label>
                             <select
                               value={voterId}
+                              disabled={!canUsersVote}
                               onChange={(e) => {
                                 setVoterId(e.target.value);
                                 setSelectedNominee('');
                                 setFeedback(null);
                               }}
-                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-violet-300 focus:outline-none"
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm text-white focus:border-violet-300 focus:outline-none disabled:opacity-55"
                             >
                               {PARTICIPANTS.map((p) => {
                                 const already = Boolean((state.votesByCategory[votingKey] || {})[p.id] || state.usedTokens[`${votingKey}:${p.id}`]);
@@ -3663,7 +3731,14 @@
                             </select>
                           </div>
 
-                          {hasAlreadyVoted ? (
+                          {!canUsersVote ? (
+                            <div className="rounded-xl border border-rose-400/35 bg-rose-950/35 p-3.5 text-xs text-rose-200">
+                              <strong>Votación bloqueada:</strong>{' '}
+                              {state.phase === 'ganadores'
+                                ? 'las votaciones ya cerraron.'
+                                : 'la página está en modo solo vista.'}
+                            </div>
+                          ) : hasAlreadyVoted ? (
                             <div className="rounded-xl border border-amber-400/40 bg-amber-950/35 p-3.5 text-xs text-amber-200">
                               <strong>Voto bloqueado:</strong> ya emitiste tu voto aquí.
                             </div>
@@ -3687,16 +3762,20 @@
 
                           <button
                             type="submit"
-                            disabled={hasAlreadyVoted || state.phase !== 'votacion'}
+                            disabled={hasAlreadyVoted || !canUsersVote}
                             className="w-full rounded-xl bg-violet-500 px-5 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(168,85,247,0.38)] transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-45"
                           >
-                            {hasAlreadyVoted ? 'Voto Ya Emitido' : 'Confirmar Voto'}
+                            {!canUsersVote
+                              ? (state.phase === 'ganadores' ? 'Votaciones Cerradas' : 'Solo Vista (Bloqueado)')
+                              : hasAlreadyVoted
+                              ? 'Voto Ya Emitido'
+                              : 'Confirmar Voto'}
                           </button>
                         </div>
 
                         <div className="space-y-3 md:col-span-7">
                           <p className="text-xs font-semibold uppercase tracking-wider text-violet-100">
-                            2. Elegí el mejor nominado / clip
+                            2. {canUsersVote ? 'Elegí el mejor nominado / clip' : 'Nominados y conteo'}
                           </p>
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {(activeVotingItem.nominees || []).map((nomId) => {
@@ -3705,18 +3784,19 @@
                               const isSelf = nom.id === voterId;
                               const isPicked = selectedNominee === nom.id;
                               const currentCount = (voteCountsByTarget[votingKey] || {})[nom.id] || 0;
+                              const disabledCard = isSelf || hasAlreadyVoted || !canUsersVote;
 
                               return (
                                 <button
                                   type="button"
                                   key={nom.id}
-                                  disabled={isSelf || hasAlreadyVoted}
+                                  disabled={disabledCard}
                                   onClick={() => setSelectedNominee(nom.id)}
                                   className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${
                                     isPicked
                                       ? 'border-violet-300 bg-violet-600/35 shadow-[0_0_20px_rgba(168,85,247,0.28)]'
-                                      : isSelf
-                                      ? 'border-violet-900/40 bg-obsidian/45 opacity-45 cursor-not-allowed'
+                                      : disabledCard
+                                      ? 'border-violet-900/40 bg-obsidian/45 opacity-55 cursor-not-allowed'
                                       : 'border-violet-300/15 bg-obsidian/70 hover:border-violet-300/45'
                                   }`}
                                 >
@@ -3726,7 +3806,7 @@
                                     </div>
                                     <div>
                                       <p className="font-sans text-base font-bold tracking-wide text-white">{nom.name}</p>
-                                      {isSelf && (
+                                      {isSelf && canUsersVote && (
                                         <p className="text-[11px] text-violet-200/80">Auto-voto deshabilitado</p>
                                       )}
                                     </div>
@@ -3748,9 +3828,14 @@
 
             {activeTab === 'ganadores' && (
               <section className="space-y-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Salón de Honor</p>
-                  <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.22em] text-violet-200/70">Salón de Honor</p>
+                    <h2 className="font-display text-3xl font-bold text-white">Ganadores de la Gala</h2>
+                  </div>
+                  <span className="rounded-full border border-violet-300/25 bg-violet-950/60 px-3 py-1 text-xs font-semibold text-lavenderMist">
+                    {canUsersRevealWinners ? 'Modo Admin: podés revelar/ocultar' : 'Solo el Admin puede revelar ganadores'}
+                  </span>
                 </div>
 
                 {votingTargets.length === 0 ? (
@@ -3782,6 +3867,7 @@
                           votes={leader ? leader.votes : 0}
                           totalVotes={totalTargetVotes}
                           isRevealed={isRevealed}
+                          canReveal={canUsersRevealWinners}
                           onToggleReveal={() => handleToggleRevealWinner(targetItem.key)}
                           revealSeq={revealSeqByCat[targetItem.key] || 0}
                         />
@@ -3854,16 +3940,19 @@
 
                     <div className="grid gap-6 md:grid-cols-12">
                       <div className="rounded-2xl border border-violet-300/15 bg-[#140829]/75 p-6 space-y-4 md:col-span-5">
-                        <h3 className="font-display text-lg font-bold text-white">Fase de la Gala</h3>
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <h3 className="font-display text-lg font-bold text-white">Control de Votación y Gala</h3>
+                        <p className="text-xs text-violet-200/75 leading-relaxed">
+                          Elegí el estado actual para todos: solo vista sin votar, votaciones abiertas, o cerrar votaciones y pasar a revelar ganadores.
+                        </p>
+                        <div className="flex flex-col gap-2.5">
                           {PHASES.map((ph) => (
                             <button
                               key={ph.id}
                               type="button"
                               onClick={() => handleSetPhase(ph.id)}
-                              className={`rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                              className={`rounded-xl px-4 py-2.5 text-left text-xs font-semibold transition ${
                                 state.phase === ph.id
-                                  ? 'bg-violet-500 text-white'
+                                  ? 'bg-violet-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.35)]'
                                   : 'border border-violet-300/15 bg-obsidian/70 text-violet-100 hover:border-violet-300/40'
                               }`}
                             >
