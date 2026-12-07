@@ -339,9 +339,18 @@
       categories: INITIAL_CATEGORIES,
       votesByCategory: {},
       usedTokens: {},
+      userPins: {},
       revealedWinners: {},
       updatedAt: 0,
     };
+
+    function normalizePinCode(raw) {
+      return String(raw || '').replace(/\D/g, '').slice(0, 4);
+    }
+
+    function isValidFourDigitPin(pin) {
+      return /^\d{4}$/.test(pin);
+    }
 
     const WINNER_BURST_PETALS = [
       { left: '10%', drift: '-22px', spin: '200deg', dur: '1.35s', delay: '0.04s', size: 11 },
@@ -938,6 +947,7 @@
         categories: cats,
         votesByCategory: raw.votesByCategory && typeof raw.votesByCategory === 'object' ? raw.votesByCategory : {},
         usedTokens: raw.usedTokens && typeof raw.usedTokens === 'object' ? raw.usedTokens : {},
+        userPins: raw.userPins && typeof raw.userPins === 'object' ? raw.userPins : {},
         revealedWinners: raw.revealedWinners && typeof raw.revealedWinners === 'object' ? raw.revealedWinners : {},
         updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
       };
@@ -977,6 +987,7 @@
         })),
         votesByCategory: stateObj.votesByCategory || {},
         usedTokens: stateObj.usedTokens || {},
+        userPins: stateObj.userPins || {},
         revealedWinners: stateObj.revealedWinners || {},
         updatedAt: stateObj.updatedAt || Date.now(),
       };
@@ -3285,8 +3296,18 @@
       }, [state.categories]);
 
       const [voterId, setVoterId] = useState('hsuebi');
+      const [pinInput, setPinInput] = useState('');
+      const [verifiedPinForUser, setVerifiedPinForUser] = useState('');
       const [selectedNominee, setSelectedNominee] = useState('');
       const [feedback, setFeedback] = useState(null);
+
+      useEffect(() => {
+        setPinInput('');
+        setVerifiedPinForUser('');
+      }, [voterId]);
+
+      const assignedUserPin = state.userPins ? state.userPins[voterId] : '';
+      const isPinVerified = Boolean(assignedUserPin && verifiedPinForUser === assignedUserPin);
       const [cinemaClip, setCinemaClip] = useState(null);
       const [revealSeqByCat, setRevealSeqByCat] = useState({});
 
@@ -3315,6 +3336,7 @@
       const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
       const [adminInput, setAdminInput] = useState('');
       const [adminError, setAdminError] = useState('');
+      const [pinResetTargetId, setPinResetTargetId] = useState('all');
 
       const canUsersVote = state.phase === 'votacion';
       const canUsersRevealWinners = isAdminUnlocked;
@@ -3443,6 +3465,25 @@
           });
           return;
         }
+        const cleanPin = normalizePinCode(pinInput);
+        if (!isValidFourDigitPin(cleanPin)) {
+          setFeedback({
+            type: 'error',
+            text: 'Ingresá tu PIN personal de 4 dígitos numéricos para votar.',
+          });
+          return;
+        }
+
+        const currentUserPins = state.userPins && typeof state.userPins === 'object' ? state.userPins : {};
+        const existingPin = currentUserPins[voterId];
+        if (existingPin && existingPin !== cleanPin) {
+          setFeedback({
+            type: 'error',
+            text: 'PIN incorrecto para este participante. No podés votar como otra persona sin su PIN.',
+          });
+          return;
+        }
+
         if (!selectedNominee) {
           setFeedback({
             type: 'error',
@@ -3478,8 +3519,16 @@
           return;
         }
 
+        const nextUserPins = existingPin
+          ? currentUserPins
+          : {
+              ...currentUserPins,
+              [voterId]: cleanPin,
+            };
+
         const nextState = {
           ...state,
+          userPins: nextUserPins,
           votesByCategory: {
             ...state.votesByCategory,
             [activeVotingItem.key]: {
@@ -3493,6 +3542,7 @@
           },
         };
 
+        setVerifiedPinForUser(cleanPin);
         applySharedState(nextState, { pushToFirebase: true });
 
         if (activeVotingItem.categoryType === 'duos') {
@@ -3745,7 +3795,7 @@
         );
       }
 
-      function handleResetVotes() {
+      function handleResetVotesOnly() {
         if (!isAdminUnlocked) return;
         setSelectedNominee('');
         setFeedback(null);
@@ -3754,11 +3804,64 @@
             ...state,
             votesByCategory: {},
             usedTokens: {},
+          },
+          { pushToFirebase: true }
+        );
+        setAdminNotice({ type: 'success', text: 'Todos los votos y candados de votación fueron reiniciados.' });
+      }
+
+      function handleResetRevealedWinnersOnly() {
+        if (!isAdminUnlocked) return;
+        setRevealSeqByCat({});
+        applySharedState(
+          {
+            ...state,
             revealedWinners: {},
           },
           { pushToFirebase: true }
         );
-        setAdminNotice({ type: 'success', text: 'Todos los votos y candados fueron reiniciados.' });
+        setAdminNotice({ type: 'success', text: 'Todos los sobres revelados fueron cerrados/reiniciados.' });
+      }
+
+      function handleResetPins() {
+        if (!isAdminUnlocked) return;
+        const currentPins = state.userPins && typeof state.userPins === 'object' ? state.userPins : {};
+        if (pinResetTargetId && pinResetTargetId !== 'all') {
+          if (!currentPins[pinResetTargetId]) {
+            setAdminNotice({ type: 'error', text: 'Ese participante no tiene un PIN registrado.' });
+            return;
+          }
+          const nextPins = { ...currentPins };
+          delete nextPins[pinResetTargetId];
+          if (voterId === pinResetTargetId) {
+            setPinInput('');
+            setVerifiedPinForUser('');
+          }
+          const targetObj = PARTICIPANTS.find((p) => p.id === pinResetTargetId);
+          applySharedState(
+            {
+              ...state,
+              userPins: nextPins,
+            },
+            { pushToFirebase: true }
+          );
+          setAdminNotice({
+            type: 'success',
+            text: `PIN reiniciado para ${targetObj ? targetObj.name : pinResetTargetId}.`,
+          });
+          return;
+        }
+
+        setPinInput('');
+        setVerifiedPinForUser('');
+        applySharedState(
+          {
+            ...state,
+            userPins: {},
+          },
+          { pushToFirebase: true }
+        );
+        setAdminNotice({ type: 'success', text: 'Se reiniciaron todos los PINs de participantes.' });
       }
 
       function handleUnlockAdmin(e) {
@@ -4574,6 +4677,38 @@
                             </select>
                           </div>
 
+                          <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-violet-100 mb-2">
+                              PIN personal (4 dígitos)
+                            </label>
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={pinInput}
+                              disabled={!canUsersVote}
+                              onChange={(e) => {
+                                const nextPin = normalizePinCode(e.target.value);
+                                setPinInput(nextPin);
+                                if (assignedUserPin && nextPin === assignedUserPin) {
+                                  setVerifiedPinForUser(nextPin);
+                                } else {
+                                  setVerifiedPinForUser('');
+                                }
+                                setFeedback(null);
+                              }}
+                              placeholder={assignedUserPin ? 'Ingresá tu PIN de 4 dígitos' : 'Creá un PIN de 4 dígitos'}
+                              className="w-full rounded-xl border border-violet-300/30 bg-obsidian px-3.5 py-2.5 text-sm tracking-[0.35em] text-white placeholder:tracking-normal placeholder:text-violet-200/40 focus:border-violet-300 focus:outline-none disabled:opacity-55"
+                            />
+                            <p className="mt-1.5 text-[11px] text-violet-200/75">
+                              {assignedUserPin
+                                ? (isPinVerified
+                                  ? '✓ PIN verificado para este perfil.'
+                                  : 'Este perfil ya tiene un PIN registrado; ingresalo para confirmar tu voto.')
+                                : 'Si es tu primera vez votando, el PIN de 4 dígitos que elijas quedará asociado a tu perfil.'}
+                            </p>
+                          </div>
+
                           {!canUsersVote ? (
                             <div className="rounded-xl border border-rose-400/35 bg-rose-950/35 p-3.5 text-xs text-rose-200">
                               <strong>Votación bloqueada:</strong>{' '}
@@ -5119,14 +5254,85 @@
                           </div>
                         )}
 
-                        <div className="border-t border-violet-300/15 pt-4">
-                          <button
-                            type="button"
-                            onClick={handleResetVotes}
-                            className="w-full rounded-xl border border-rose-400/40 bg-rose-950/40 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/50"
-                          >
-                            Reiniciar Todos los Votos y Sobres Revelados
-                          </button>
+                        <div className="border-t border-violet-300/15 pt-4 space-y-3">
+                          <div className="rounded-2xl border border-violet-300/15 bg-obsidian/65 p-3.5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-lavenderMist">
+                                PINs Registrados ({Object.keys(state.userPins || {}).length}/{PARTICIPANTS.length})
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  value={pinResetTargetId}
+                                  onChange={(e) => setPinResetTargetId(e.target.value)}
+                                  aria-label="Elegir participante para reiniciar PIN"
+                                  className="rounded-lg border border-violet-300/25 bg-violet-950/80 px-2.5 py-1 text-[11px] font-semibold text-white focus:border-violet-300 focus:outline-none"
+                                >
+                                  <option value="all">Todos los participantes</option>
+                                  {PARTICIPANTS.map((p) => {
+                                    const hasPin = Boolean((state.userPins || {})[p.id]);
+                                    return (
+                                      <option key={p.id} value={p.id}>
+                                        {p.name} {hasPin ? '(Con PIN)' : '(Sin PIN)'}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {PARTICIPANTS.map((p) => {
+                                const hasPin = Boolean((state.userPins || {})[p.id]);
+                                const isSelected = pinResetTargetId === p.id;
+                                return (
+                                  <button
+                                    type="button"
+                                    key={p.id}
+                                    onClick={() => setPinResetTargetId(isSelected ? 'all' : p.id)}
+                                    title="Clic para seleccionar o deseleccionar este participante"
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                                      isSelected
+                                        ? 'border border-amber-300 bg-amber-500/25 text-amber-100'
+                                        : hasPin
+                                        ? 'border border-emerald-400/35 bg-emerald-950/40 text-emerald-200 hover:border-emerald-300/60'
+                                        : 'border border-violet-300/15 bg-violet-950/40 text-violet-300/65 hover:border-violet-300/35'
+                                    }`}
+                                  >
+                                    <span>{p.name}</span>
+                                    <span>{hasPin ? '🔒' : 'Sin PIN'}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <button
+                              type="button"
+                              onClick={handleResetVotesOnly}
+                              className="rounded-xl border border-rose-400/40 bg-rose-950/40 px-3 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900/55"
+                            >
+                              Reiniciar Votos
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={handleResetRevealedWinnersOnly}
+                              className="rounded-xl border border-violet-400/40 bg-violet-950/45 px-3 py-2.5 text-xs font-bold text-lavenderMist hover:bg-violet-900/60 hover:text-white"
+                            >
+                              Reiniciar Sobres Revelados
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={handleResetPins}
+                              className="rounded-xl border border-amber-400/40 bg-amber-950/40 px-3 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-900/55"
+                            >
+                              {pinResetTargetId && pinResetTargetId !== 'all'
+                                ? `Reiniciar PIN (${PARTICIPANTS.find((p) => p.id === pinResetTargetId)?.name || ''})`
+                                : 'Reiniciar PINs'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
