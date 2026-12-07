@@ -4754,8 +4754,8 @@
                         <div className="space-y-3 md:col-span-7">
                           <p className="text-xs font-semibold uppercase tracking-wider text-violet-100">
                             2. {activeVotingItem.categoryType === 'duos'
-                              ? (canUsersVote ? 'Elegí la mejor dupla' : 'Duplas y conteo')
-                              : (canUsersVote ? 'Elegí el mejor nominado / clip' : 'Nominados y conteo')}
+                              ? (canUsersVote ? 'Elegí la mejor dupla' : 'Duplas habilitadas')
+                              : (canUsersVote ? 'Elegí el mejor nominado / clip' : 'Nominados habilitados')}
                           </p>
 
                           {activeVotingItem.categoryType === 'duos' ? (
@@ -4770,7 +4770,6 @@
                                   if (members.length < 2) return null;
                                   const isOwnDuo = Array.isArray(duo.members) && duo.members.includes(voterId);
                                   const isPicked = selectedNominee === duo.id;
-                                  const currentCount = (voteCountsByTarget[votingKey] || {})[duo.id] || 0;
                                   const disabledCard = isOwnDuo || hasAlreadyVoted || !canUsersVote;
 
                                   return (
@@ -4814,10 +4813,6 @@
                                           </p>
                                         )}
                                       </div>
-
-                                      <span className="shrink-0 rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-xs font-semibold text-lavenderMist">
-                                        {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
-                                      </span>
                                     </button>
                                   );
                                 })}
@@ -4830,7 +4825,6 @@
                                 if (!nominee) return null;
                                 const isSelf = nominee.id === voterId;
                                 const isPicked = selectedNominee === nominee.id;
-                                const currentCount = (voteCountsByTarget[votingKey] || {})[nominee.id] || 0;
                                 const disabledCard = isSelf || hasAlreadyVoted || !canUsersVote;
 
                                 return (
@@ -4860,10 +4854,6 @@
                                         )}
                                       </div>
                                     </div>
-
-                                    <span className="shrink-0 rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-xs font-semibold text-lavenderMist">
-                                      {currentCount} {currentCount === 1 ? 'voto' : 'votos'}
-                                    </span>
                                   </button>
                                 );
                               })}
