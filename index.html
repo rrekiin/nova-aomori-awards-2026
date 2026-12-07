@@ -816,37 +816,20 @@
 
               <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 {isDuoWinner ? (
-                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                    <div className="flex items-center -space-x-3 shrink-0">
-                      {duoMembers.map((m) => (
+                  <div className="flex flex-wrap items-center gap-8 sm:gap-12 min-w-0">
+                    {duoMembers.map((m) => (
+                      <div key={m.id} className="flex items-center gap-3.5 min-w-0">
                         <div
-                          key={m.id}
-                          className="winner-kamon-pop flex h-20 w-20 sm:h-22 sm:w-22 items-center justify-center rounded-2xl border border-violet-300/30 bg-[#0c041a]/95 shadow-[0_0_24px_rgba(244,114,182,0.2)]"
+                          className="winner-kamon-pop flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-2xl border border-violet-300/25 bg-[#0c041a]/90 shadow-[0_0_28px_rgba(244,114,182,0.18)]"
                           style={{ color: m.accent }}
                         >
-                          <KamonIcon id={m.id} className="w-13 h-13 sm:w-15 sm:h-15" />
+                          <KamonIcon id={m.id} className="w-14 h-14 sm:w-16 sm:h-16" />
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="space-y-1 min-w-0">
-                      <div className="winner-rise-1 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300/35 bg-fuchsia-950/75 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-sakuraSoft">
-                        <span>★</span>
-                        <span>GANADORES EN DUPLA · 2026</span>
+                        <span className="winner-rise-1 font-display text-2xl sm:text-3xl font-bold uppercase tracking-wider text-white truncate">
+                          {m.name}
+                        </span>
                       </div>
-
-                      <h4 className="winner-rise-1 font-display text-2xl sm:text-3xl font-bold uppercase tracking-wider text-white">
-                        {duoMembers[0].name} &amp; {duoMembers[1].name}
-                      </h4>
-
-                      <p className="winner-rise-2 text-xs sm:text-sm font-medium text-sakuraSoft/90">
-                        {winnerDuo.label ? `${winnerDuo.label} · ` : ''}Ambos participantes ganaron juntos ({duoMembers[0].titleJp} / {duoMembers[1].titleJp})
-                      </p>
-
-                      <p className="winner-rise-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300/60 pt-0.5">
-                        CATEGORÍA: <span className="text-violet-100/80">{targetItem.fullLabel}</span>
-                      </p>
-                    </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="flex items-center gap-4 sm:gap-5 min-w-0">
@@ -4669,31 +4652,32 @@
                                           : 'border-violet-300/20 bg-obsidian/75 hover:border-fuchsia-300/55 hover:bg-[#1e0e3d]'
                                       }`}
                                     >
-                                      <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="flex items-center -space-x-2.5 shrink-0">
+                                      <div className="min-w-0 space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-7 sm:gap-9 min-w-0">
                                           {members.map((m) => (
-                                            <span
-                                              key={m.id}
-                                              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-violet-300/30 bg-[#120624]"
-                                              style={{ color: m.accent }}
-                                            >
-                                              <KamonIcon id={m.id} className="w-8 h-8" />
-                                            </span>
+                                            <div key={m.id} className="flex items-center gap-2.5 min-w-0">
+                                              <span
+                                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-[#120624]"
+                                                style={{ color: m.accent }}
+                                              >
+                                                <KamonIcon id={m.id} className="w-8 h-8" />
+                                              </span>
+                                              <span className="font-bold text-sm sm:text-base text-white truncate">
+                                                {m.name}
+                                              </span>
+                                            </div>
                                           ))}
                                         </div>
-                                        <div className="min-w-0">
-                                          <p className="font-bold text-sm sm:text-base text-white truncate">
-                                            {members[0].name} &amp; {members[1].name}
-                                          </p>
+                                        {duo.label && (
                                           <p className="text-xs text-sakuraSoft/90 truncate">
-                                            {duo.label ? `${duo.label} · ` : ''}Ganan ambos juntos
+                                            {duo.label}
                                           </p>
-                                          {isOwnDuo && (
-                                            <p className="mt-1 text-[11px] font-semibold text-rose-300">
-                                              No podés votar a tu propia dupla
-                                            </p>
-                                          )}
-                                        </div>
+                                        )}
+                                        {isOwnDuo && (
+                                          <p className="text-[11px] font-semibold text-rose-300">
+                                            No podés votar a tu propia dupla
+                                          </p>
+                                        )}
                                       </div>
 
                                       <span className="shrink-0 rounded-full border border-violet-300/20 bg-violet-950/70 px-2.5 py-0.5 text-xs font-semibold text-lavenderMist">
